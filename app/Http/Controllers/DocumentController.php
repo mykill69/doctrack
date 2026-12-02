@@ -842,6 +842,8 @@ private function applyDashboardOrder($query, Request $request)
             $logToUpdate->prev_file = $logToUpdate->new_file;
             $logToUpdate->comments = $request->input('comments', null);
             $logToUpdate->updated_at = now();
+            // ✅ Turnaround: when the routed personnel acknowledged the slip
+            $logToUpdate->acknowledged_at = now();
             $logToUpdate->save();
 
             LogsHistory::create([

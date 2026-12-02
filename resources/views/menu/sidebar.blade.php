@@ -136,6 +136,33 @@
             </a>
         </li>
 
+        {{-- ✅ Slip Turnaround (records officers only) --}}
+        @if ($user_role === 'records_officer')
+            @php $slipTurnaroundActive = request()->routeIs('slipTurnaround.*'); @endphp
+            <li class="nav-item {{ $slipTurnaroundActive ? 'menu-is-opening menu-open' : '' }}">
+                <a href="#" class="nav-link">
+                    <i class="nav-icon fas fa-stopwatch"></i>
+                    <p>Slip Turnaround<i class="right fas fa-angle-left"></i></p>
+                </a>
+                <ul class="nav nav-treeview" style="{{ $slipTurnaroundActive ? 'display: block;' : 'display: none;' }}">
+                    <li class="nav-item">
+                        <a href="{{ route('slipTurnaround.president') }}"
+                            class="nav-link {{ request()->routeIs('slipTurnaround.president') ? 'active' : '' }}">
+                            <i class="fas fa-landmark nav-icon text-primary"></i>
+                            <p>Records ⇄ President</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('slipTurnaround.personnel') }}"
+                            class="nav-link {{ request()->routeIs('slipTurnaround.personnel') ? 'active' : '' }}">
+                            <i class="fas fa-user-check nav-icon text-success"></i>
+                            <p>President → Personnel</p>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+        @endif
+
         {{-- @if ($user_role == 'Administrator' || $user_role == 'records_officer')
             @php $distributionActive = request()->routeIs('distributionList', 'trackingDistributionList'); @endphp
             <li class="nav-item {{ $distributionActive ? 'menu-open menu-is-opening' : '' }}">

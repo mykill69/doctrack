@@ -1,93 +1,64 @@
 @extends('layouts.main')
 
+@include('home.partials.sta_styles')
+
 <style>
-    .dataTables_processing {
-        background: rgba(255, 255, 255, 0.9);
-        border: 1px solid #ddd;
-        border-radius: 4px;
-        padding: 10px;
-        font-weight: bold;
-        z-index: 1000;
-    }
-
-    .turnaround-tabs .nav-link {
-        color: #495057;
-        font-weight: 600;
-    }
-
-    .turnaround-tabs .nav-link.active {
-        color: #007bff;
-    }
-
-    .turnaround-summary .badge {
-        font-size: 0.8rem;
-        font-weight: 600;
-    }
-
-    #turnaroundReport.loading {
-        opacity: 0.55;
-        pointer-events: none;
+    #turnaroundReport.loading { opacity: .55; pointer-events: none; transition: opacity .15s ease; }
+    .sta .sta-filter select.form-control { min-width: 170px; }
+    .sta .dataTables_processing {
+        background: rgba(255, 255, 255, .95); border: 1px solid var(--sta-line);
+        border-radius: 8px; padding: 10px; font-weight: 600; z-index: 1000;
     }
 </style>
 
 @section('body')
-    <div class="content-wrapper">
+    <div class="content-wrapper sta" style="background: var(--sta-bg);">
         <div class="content" style="padding-top: 1%;">
             <div class="container-fluid">
 
-                {{-- Type and date filters --}}
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="card card-outline card-primary">
-                            <div class="card-header">
-                                <h3 class="card-title">
-                                    <i class="fas fa-clock mr-1"></i> TURNAROUND TIME REPORT
-                                    <span class="text-primary">
-                                        — <span id="turnaroundTypeLabel">{{ strtoupper($typeLabel) }}</span>
-                                    </span>
-                                </h3>
-                                <div class="card-tools">
-                                    <form id="turnaroundFilterForm" class="form-inline flex-wrap"
-                                        onsubmit="return false;">
-                                        <label class="mr-1 mb-0" for="type">Transaction Type</label>
-                                        <select id="type" class="form-control form-control-sm mr-2 mb-1">
-                                            <option value="routing"
-                                                {{ $type === 'routing' ? 'selected' : '' }}>
-                                                Routing Slips
-                                            </option>
-                                            <option value="tracking"
-                                                {{ $type === 'tracking' ? 'selected' : '' }}>
-                                                Tracking Documents
-                                            </option>
-                                        </select>
-
-                                        <label class="mr-1 mb-0" for="start_date">From</label>
-                                        <input type="date" id="start_date"
-                                            class="form-control form-control-sm mr-2 mb-1"
-                                            value="{{ $startDate }}">
-
-                                        <label class="mr-1 mb-0" for="end_date">To</label>
-                                        <input type="date" id="end_date"
-                                            class="form-control form-control-sm mr-2 mb-1"
-                                            value="{{ $endDate }}">
-
-                                        <button type="submit" class="btn btn-primary btn-sm mr-1 mb-1">
-                                            <i class="fas fa-filter mr-1"></i> Filter
-                                        </button>
-                                        <button type="button" id="turnaroundResetBtn"
-                                            class="btn btn-default btn-sm mb-1">
-                                            <i class="fas fa-redo mr-1"></i> Reset
-                                        </button>
-                                        <span id="turnaroundLoading" class="text-muted ml-2 mb-1"
-                                            style="display: none;">
-                                            <i class="fas fa-spinner fa-spin mr-1"></i> Loading...
-                                        </span>
-                                    </form>
-                                </div>
-                            </div>
+                {{-- ================= Header + filters ================= --}}
+                <section class="sta-header" aria-labelledby="taTitle">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 16px;">
+                        <div style="min-width: 260px; flex: 1;">
+                            <div class="sta-eyebrow"><i class="fas fa-clock mr-1" aria-hidden="true"></i> Turnaround Time Report</div>
+                            <h1 id="taTitle" class="sta-title">
+                                <span id="turnaroundTypeLabel">{{ strtoupper($typeLabel) }}</span>
+                            </h1>
+                            <p class="sta-subtitle">
+                                <strong>Routing slips:</strong> from when Records routed the slip to the personnel until they acknowledged it.
+                                <strong>Tracking documents:</strong> from when it was sent until it was acknowledged.
+                                On Time = within 24 hours.
+                            </p>
                         </div>
+
+                        <form id="turnaroundFilterForm" class="sta-filter" onsubmit="return false;" aria-label="Filter report">
+                            <div class="form-group">
+                                <label for="type">Transaction Type</label>
+                                <select id="type" class="form-control">
+                                    <option value="routing" {{ $type === 'routing' ? 'selected' : '' }}>Routing Slips</option>
+                                    <option value="tracking" {{ $type === 'tracking' ? 'selected' : '' }}>Tracking Documents</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="start_date">From</label>
+                                <input type="date" id="start_date" class="form-control" value="{{ $startDate }}">
+                            </div>
+                            <div class="form-group">
+                                <label for="end_date">To</label>
+                                <input type="date" id="end_date" class="form-control" value="{{ $endDate }}">
+                            </div>
+                            <button type="submit" class="btn sta-btn sta-btn-primary">
+                                <i class="fas fa-filter mr-1" aria-hidden="true"></i> Apply
+                            </button>
+                            <button type="button" id="turnaroundResetBtn" class="btn btn-light border sta-btn">
+                                <i class="fas fa-undo mr-1" aria-hidden="true"></i> Reset
+                            </button>
+                            <span id="turnaroundLoading" class="sta-flow-note align-self-center" style="display: none;" role="status">
+                                <i class="fas fa-spinner fa-spin mr-1" aria-hidden="true"></i> Loading...
+                            </span>
+                        </form>
                     </div>
-                </div>
+                </section>
 
                 <div id="turnaroundReport">
                     @include('home.partials.turnaround_report')
@@ -114,13 +85,39 @@
                     $('#turnaroundTable').DataTable().destroy();
                 }
 
+                // Rows: [personnel, office, ctrl, started, finished, minutes, durationText, onTime]
+                let rows = [];
+                try {
+                    rows = JSON.parse(document.getElementById('turnaroundRows').textContent || '[]');
+                } catch (e) {}
+
                 $('#turnaroundTable').DataTable({
-                    "responsive": true,
+                    "data": rows,
+                    "deferRender": true, // only the visible page is drawn
+                    "autoWidth": false,
                     "pageLength": 25,
-                    "deferRender": true,
                     "lengthMenu": [
-                        [10, 25, 50, 100, -1],
-                        [10, 25, 50, 100, "All"]
+                        [10, 25, 50, 100, 200, 300, 400, 500],
+                        [10, 25, 50, 100, 200, 300, 400, 500]
+                    ],
+                    "columns": [
+                        { "data": 0, "render": STA.text, "className": "font-weight-bold" },
+                        { "data": 1, "render": STA.text },
+                        { "data": 2, "render": STA.text, "className": "dt-ctrl tnum" },
+                        { "data": 3, "render": STA.date, "className": "tnum" },
+                        { "data": 4, "render": STA.date, "className": "tnum" },
+                        {
+                            "data": 5,
+                            "className": "tnum font-weight-bold",
+                            "render": function(d, type, row) { return type === 'display' || type === 'filter' ? STA.esc(row[6]) : d; }
+                        },
+                        {
+                            "data": 7,
+                            "render": function(d, type) {
+                                if (type === 'sort' || type === 'type') return d ? 1 : 0;
+                                return type === 'display' ? STA.badge(d) : (d ? 'On Time' : 'Not on-time');
+                            }
+                        }
                     ],
                     "order": [
                         [3, "desc"]

@@ -24,8 +24,9 @@ class Log extends Model
         'assigned_to',
         'viewed_status',
         'viewed_at',
+        'acknowledged_at',
         'created_at'
-    ];   
+    ];
 
     /**
      * Routing history belongs to a transaction (routing_slip.rslip_id or

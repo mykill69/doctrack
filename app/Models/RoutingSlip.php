@@ -31,6 +31,8 @@ class RoutingSlip extends Model
         'received_name',
         'route_status',
         'date_received',
+        'sent_to_pres_at',
+        'pres_returned_at',
         'is_archived',
         'archived_at',
         'archived_by',
@@ -39,6 +41,8 @@ class RoutingSlip extends Model
     protected $casts = [
         'is_archived' => 'boolean',
         'archived_at' => 'datetime',
+        'sent_to_pres_at' => 'datetime',
+        'pres_returned_at' => 'datetime',
     ];
 
     /**

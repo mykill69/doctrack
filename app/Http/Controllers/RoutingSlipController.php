@@ -77,6 +77,8 @@ public function storeSlip(Request $request)
         'received_name' => $request->received_name,
         'route_status' => $request->route_status,
         'date_received' => $request->date_received,
+        // ✅ Turnaround: when Records Office routed the slip to the President's Office
+        'sent_to_pres_at' => (int) $request->route_status === 1 ? now() : null,
     ]);
 
     $this->storeRoutingSlipUploads($routingSlip, $files);
@@ -1170,6 +1172,12 @@ public function editSlip($id)
     $routingSlip->trans_remarks  = $request->input('trans_remarks');
     $routingSlip->other_remarks  = $request->input('other_remarks');
     $routingSlip->r_destination = implode(', ', $request->input('r_destination', []));
+
+    // ✅ Turnaround: President's Office routed the slip back to Records (status 1 -> 2)
+    if ((int) $routingSlip->route_status === 1 && (int) $request->input('route_status') === 2) {
+        $routingSlip->pres_returned_at = now();
+    }
+
     $routingSlip->route_status   = $request->input('route_status');
 
     // Merge received names
@@ -1366,6 +1374,9 @@ public function routeBackToPresident(Request $request, $id)
     $routingSlip->trans_remarks  = null;
     $routingSlip->r_destination  = null;
     $routingSlip->route_status = 1;
+    // ✅ Turnaround: a new trip to the President's Office starts now
+    $routingSlip->sent_to_pres_at  = now();
+    $routingSlip->pres_returned_at = null;
     $routingSlip->save();
 
     $documentId = $routingSlip->id;
@@ -1866,6 +1877,11 @@ public function updateAssign(Request $request, $routeId)
     $assignCom  = $request->input('assign_com');
     $fullName   = auth()->user()->fname . ' ' . auth()->user()->lname;
 
+    // ✅ Turnaround: routed back to Records while it was with the President's Office
+    if ((int) $routingSlip->route_status === 1) {
+        $routingSlip->pres_returned_at = now();
+    }
+
     // Update routing slip
     $routingSlip->route_status = 2;
     $routingSlip->assigned_to  = $assignedTo;
@@ -1882,6 +1898,7 @@ public function updateAssign(Request $request, $routeId)
             'new_user'      => auth()->user()->id,
             'action'        => 'Acknowledged',
             'comments'      => $assignCom,
+            'acknowledged_at' => now(),
         ]);
 
     Document::where('route_id', $routingSlip->rslip_id)

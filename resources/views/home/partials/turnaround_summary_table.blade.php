@@ -1,30 +1,26 @@
-<div class="table-responsive">
-    <table class="table table-bordered table-hover" style="font-size: 0.8rem; width: 100%;">
-        <thead>
-            <tr>
-                <th>{{ $periodLabel }}</th>
-                <th>TRANSACTIONS</th>
-                <th>TOTAL TURNAROUND</th>
-                <th>AVERAGE TURNAROUND</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($rows as $row)
+@if ($rows->isEmpty())
+    <div class="sta-empty"><i class="fas fa-calendar" aria-hidden="true"></i>No data available for the selected period.</div>
+@else
+    <div class="table-responsive">
+        <table class="table table-hover" style="width: 100%;">
+            <thead>
                 <tr>
-                    <td>{{ $row['period'] }}</td>
-                    <td>{{ number_format($row['transactions']) }}</td>
-                    <td>{{ $row['total_display'] }}</td>
-                    <td>
-                        <span class="badge badge-info">{{ $row['avg_display'] }}</span>
-                    </td>
+                    <th>{{ $periodLabel }}</th>
+                    <th>Transactions</th>
+                    <th>Total Turnaround</th>
+                    <th>Average Turnaround</th>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="text-center text-muted py-4">
-                        No data available for the selected period.
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+                @foreach ($rows as $row)
+                    <tr>
+                        <td class="font-weight-bold">{{ $row['period'] }}</td>
+                        <td class="tnum">{{ number_format($row['transactions']) }}</td>
+                        <td class="tnum">{{ $row['total_display'] }}</td>
+                        <td class="tnum font-weight-bold" style="color: var(--sta-brand);">{{ $row['avg_display'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@endif

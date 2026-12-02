@@ -10,6 +10,7 @@ use App\Http\Controllers\PagesController;
 use App\Http\Controllers\DoctrackController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\SlipTurnaroundController;
 
 // Route::group(['middleware'=>['guest']],function(){
 //     Route::get('/', function () {
@@ -194,6 +195,10 @@ Route::group(['middleware'=>['login_auth']],function(){
     Route::get('/turnaround', [PagesController::class, 'turnaround'])->name('turnaround');
     Route::get('/turnaround/data', [PagesController::class, 'turnaroundData'])->name('turnaround.data');
     Route::post('/turnaround/pdf', [PagesController::class, 'turnaroundPdf'])->name('turnaround.pdf');
+
+    // Slip Turnaround (records officers only - checked in the controller)
+    Route::get('/slip-turnaround/president', [SlipTurnaroundController::class, 'president'])->name('slipTurnaround.president');
+    Route::get('/slip-turnaround/personnel', [SlipTurnaroundController::class, 'personnel'])->name('slipTurnaround.personnel');
 
     // Update ctrl no in doctrack slip
     Route::put('/doctrack-slip/{doctrack}', [DoctrackController::class, 'update'])->name('doctrack.update');

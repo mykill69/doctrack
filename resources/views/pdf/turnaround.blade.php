@@ -197,7 +197,7 @@
                 <th style="width: 16%;">PERSONNEL</th>
                 <th style="width: 22%;">OFFICE/DEPARTMENT</th>
                 <th style="width: 8%;">CONTROL #</th>
-                <th style="width: 12%;">DATE RECEIVED</th>
+                <th style="width: 12%;">{{ $type === 'routing' ? 'DATE ROUTED' : 'DATE SENT' }}</th>
                 <th style="width: 12%;">DATE ACKNOWLEDGED</th>
                 <th style="width: 16%;">TURNAROUND TIME</th>
                 <th style="width: 14%;">REMARKS</th>

@@ -1,209 +1,150 @@
 {{-- Report content. This partial is rendered on the first page load and is
      also returned by /turnaround/data so the JavaScript filter can replace it
      without changing the address bar. --}}
+@php
+    $compliance = $overallStats['compliance_rate'];
+    $complianceClass = $compliance >= 80 ? 'bg-success' : ($compliance >= 50 ? 'bg-warning' : 'bg-danger');
+@endphp
 
-{{-- Overall statistics --}}
-<div class="row">
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3 style="font-size: 1.55rem;">{{ number_format($overallStats['total_transactions']) }}</h3>
-                <p>Completed {{ $typeLabel }}</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-file-alt"></i>
-            </div>
+{{-- ================= KPI cards ================= --}}
+<section class="sta-kpis" aria-label="Summary">
+    <div class="sta-kpi kpi-info">
+        <div class="sta-kpi-top">
+            <span class="sta-kpi-label">Acknowledged</span>
+            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-check-double"></i></span>
         </div>
+        <div class="sta-kpi-value tnum">{{ number_format($overallStats['total_transactions']) }}</div>
+        <div class="sta-kpi-sub">{{ $typeLabel }} · per personnel</div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3 style="font-size: 1.55rem;">{{ $overallStats['avg_display'] }}</h3>
-                <p>Average Turnaround</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-clock"></i>
-            </div>
+    <div class="sta-kpi kpi-brand">
+        <div class="sta-kpi-top">
+            <span class="sta-kpi-label">Average Turnaround</span>
+            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
         </div>
+        <div class="sta-kpi-value is-text tnum">{{ $overallStats['avg_display'] }}</div>
+        <div class="sta-kpi-sub">per transaction</div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-warning">
-            <div class="inner">
-                <h3 style="font-size: 1.55rem;">{{ $overallStats['fastest'] }}</h3>
-                <p>Fastest Turnaround</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-bolt"></i>
-            </div>
+    <div class="sta-kpi kpi-success">
+        <div class="sta-kpi-top">
+            <span class="sta-kpi-label">Fastest</span>
+            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-bolt"></i></span>
         </div>
+        <div class="sta-kpi-value is-text tnum">{{ $overallStats['fastest'] }}</div>
+        <div class="sta-kpi-sub">quickest completion</div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-danger">
-            <div class="inner">
-                <h3 style="font-size: 1.55rem;">{{ $overallStats['slowest'] }}</h3>
-                <p>Slowest Turnaround</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-hourglass-end"></i>
-            </div>
+    <div class="sta-kpi kpi-danger">
+        <div class="sta-kpi-top">
+            <span class="sta-kpi-label">Slowest</span>
+            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-hourglass-end"></i></span>
+        </div>
+        <div class="sta-kpi-value is-text tnum">{{ $overallStats['slowest'] }}</div>
+        <div class="sta-kpi-sub">longest completion</div>
+    </div>
+
+    <div class="sta-kpi kpi-warning">
+        <div class="sta-kpi-top">
+            <span class="sta-kpi-label">On-time Rate</span>
+            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
+        </div>
+        <div class="sta-kpi-value tnum">{{ $compliance }}%</div>
+        <div class="progress" role="progressbar" aria-label="On-time rate"
+            aria-valuenow="{{ $compliance }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar {{ $complianceClass }}" style="width: {{ $compliance }}%"></div>
+        </div>
+        <div class="sta-kpi-sub tnum">
+            {{ number_format($overallStats['on_time']) }} on time · {{ number_format($overallStats['not_on_time']) }} late
         </div>
     </div>
-</div>
+</section>
 
-{{-- Report --}}
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">
-                    TURNAROUND DETAILS — {{ strtoupper($typeLabel) }}
-                </h3>
-                <div class="card-tools">
-                    <form method="POST" action="{{ route('turnaround.pdf') }}" target="_blank"
-                        class="d-inline">
-                        @csrf
-                        <input type="hidden" name="type" value="{{ $type }}">
-                        <input type="hidden" name="start_date" value="{{ $startDate }}">
-                        <input type="hidden" name="end_date" value="{{ $endDate }}">
-                        <button type="submit" class="btn btn-danger btn-sm">
-                            <i class="fas fa-file-pdf mr-1"></i> Export as PDF
-                        </button>
-                    </form>
-                </div>
+{{-- ================= Report ================= --}}
+<section class="sta-panel">
+    <div class="sta-panel-head">
+        <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 10px;">
+            <div class="sta-chips">
+                <span class="sta-chip chip-success"><i class="fas fa-check-circle" aria-hidden="true"></i> On Time: {{ number_format($overallStats['on_time']) }}</span>
+                <span class="sta-chip chip-danger"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Not on-time: {{ number_format($overallStats['not_on_time']) }}</span>
+                <span class="sta-chip chip-muted"><i class="fas fa-stopwatch" aria-hidden="true"></i> Total Turnaround: {{ $overallStats['total_display'] }}</span>
             </div>
-            <div class="card-body">
-
-                <div class="turnaround-summary d-flex flex-wrap mb-3" style="gap: 8px;">
-                    <span class="badge badge-success px-3 py-2">
-                        On Time: {{ number_format($overallStats['on_time']) }}
-                    </span>
-                    <span class="badge badge-danger px-3 py-2">
-                        Not on-time: {{ number_format($overallStats['not_on_time']) }}
-                    </span>
-                    <span class="badge badge-info px-3 py-2">
-                        Compliance Rate: {{ $overallStats['compliance_rate'] }}%
-                    </span>
-                    <span class="badge badge-secondary px-3 py-2">
-                        Total Turnaround: {{ $overallStats['total_display'] }}
-                    </span>
-                </div>
-
-                <ul class="nav nav-tabs turnaround-tabs" role="tablist">
-                    <li class="nav-item">
-                        <a class="nav-link active" data-toggle="tab" href="#tab-details" role="tab">
-                            <i class="fas fa-list mr-1"></i> Details
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#tab-office" role="tab">
-                            <i class="fas fa-building mr-1"></i> By Office/Department
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#tab-daily" role="tab">
-                            <i class="fas fa-calendar-day mr-1"></i> Daily
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#tab-weekly" role="tab">
-                            <i class="fas fa-calendar-week mr-1"></i> Weekly
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" data-toggle="tab" href="#tab-monthly" role="tab">
-                            <i class="fas fa-calendar-alt mr-1"></i> Monthly
-                        </a>
-                    </li>
-                </ul>
-
-                <div class="tab-content pt-3">
-                    {{-- Details --}}
-                    <div class="tab-pane fade show active" id="tab-details" role="tabpanel">
-                        <div class="table-responsive">
-                            <table id="turnaroundTable" class="table table-bordered table-hover"
-                                style="font-size: 0.8rem; width: 100%;">
-                                <thead>
-                                    <tr>
-                                        <th>PERSONNEL</th>
-                                        <th>OFFICE/DEPARTMENT</th>
-                                        <th>CONTROL #</th>
-                                        <th>DATE RECEIVED</th>
-                                        <th>DATE ACKNOWLEDGED</th>
-                                        <th>TURNAROUND TIME</th>
-                                        <th>REMARKS</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($turnaroundData as $row)
-                                        <tr>
-                                            <td>{{ $row['personnel'] }}</td>
-                                            <td>{{ $row['office'] }}</td>
-                                            <td>{{ $row['ctrl_no'] }}</td>
-                                            <td data-order="{{ $row['started_at']->format('Y-m-d H:i:s') }}">
-                                                {{ $row['date_received'] }}
-                                            </td>
-                                            <td data-order="{{ $row['finished_at']->format('Y-m-d H:i:s') }}">
-                                                {{ $row['date_completed'] }}
-                                            </td>
-                                            <td data-order="{{ $row['duration_minutes'] }}">
-                                                {{ $row['duration_display'] }}
-                                            </td>
-                                            <td data-order="{{ $row['remarks'] === 'On Time' ? 1 : 0 }}">
-                                                <span
-                                                    class="badge {{ $row['remarks'] === 'On Time' ? 'badge-success' : 'badge-danger' }}">
-                                                    {{ $row['remarks'] }}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="7" class="text-center text-muted py-4">
-                                                No completed {{ strtolower($typeLabel) }} found for the
-                                                selected period.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {{-- By office/department --}}
-                    <div class="tab-pane fade" id="tab-office" role="tabpanel">
-                        @include('home.partials.turnaround_office_table', [
-                            'rows' => $officeReport,
-                        ])
-                    </div>
-
-                    {{-- Daily --}}
-                    <div class="tab-pane fade" id="tab-daily" role="tabpanel">
-                        @include('home.partials.turnaround_summary_table', [
-                            'rows' => $dailyReport,
-                            'periodLabel' => 'Date',
-                        ])
-                    </div>
-
-                    {{-- Weekly --}}
-                    <div class="tab-pane fade" id="tab-weekly" role="tabpanel">
-                        @include('home.partials.turnaround_summary_table', [
-                            'rows' => $weeklyReport,
-                            'periodLabel' => 'Week',
-                        ])
-                    </div>
-
-                    {{-- Monthly --}}
-                    <div class="tab-pane fade" id="tab-monthly" role="tabpanel">
-                        @include('home.partials.turnaround_summary_table', [
-                            'rows' => $monthlyReport,
-                            'periodLabel' => 'Month',
-                        ])
-                    </div>
-                </div>
-
-            </div>
+            <form method="POST" action="{{ route('turnaround.pdf') }}" target="_blank" class="mb-2">
+                @csrf
+                <input type="hidden" name="type" value="{{ $type }}">
+                <input type="hidden" name="start_date" value="{{ $startDate }}">
+                <input type="hidden" name="end_date" value="{{ $endDate }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger sta-btn">
+                    <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i> Export as PDF
+                </button>
+            </form>
         </div>
+
+        <ul class="nav sta-tabs" role="tablist">
+            @foreach ([
+                'details' => ['fa-list-ul', 'Details', $turnaroundData->count()],
+                'office' => ['fa-building', 'By Office / Department', $officeReport->count()],
+                'daily' => ['fa-calendar-day', 'Daily', $dailyReport->count()],
+                'weekly' => ['fa-calendar-week', 'Weekly', $weeklyReport->count()],
+                'monthly' => ['fa-calendar-alt', 'Monthly', $monthlyReport->count()],
+            ] as $key => [$icon, $label, $count])
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ $key === 'details' ? 'active' : '' }}" data-toggle="tab" href="#tab-{{ $key }}"
+                        role="tab" aria-controls="tab-{{ $key }}" aria-selected="{{ $key === 'details' ? 'true' : 'false' }}">
+                        <i class="fas {{ $icon }}" aria-hidden="true"></i> {{ $label }}
+                        <span class="count tnum">{{ number_format($count) }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
     </div>
-</div>
+
+    <div class="tab-content sta-panel-body">
+        {{-- Details --}}
+        <div class="tab-pane fade show active" id="tab-details" role="tabpanel">
+            <div class="table-responsive">
+                <table id="turnaroundTable" class="table table-hover" style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Personnel</th>
+                            <th>Office / Department</th>
+                            <th>Control #</th>
+                            <th>{{ $type === 'routing' ? 'Date Routed by Records' : 'Date Sent' }}</th>
+                            <th>Date Acknowledged</th>
+                            <th>Turnaround Time</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    {{-- Rows are drawn by DataTables from the JSON below (only the visible page is rendered) --}}
+                    <tbody></tbody>
+                </table>
+            </div>
+            @php
+                // [personnel, office, ctrl, started, finished, minutes, durationText, onTime]
+                $turnaroundRows = \App\Support\TurnaroundRemark::compactRows($turnaroundData->map(fn ($row) => [
+                    $row['personnel'],
+                    $row['office'],
+                    $row['ctrl_no'],
+                    $row['started_at'],
+                    $row['finished_at'],
+                    $row['duration_minutes'],
+                    $row['duration_display'],
+                    $row['remarks'] === 'On Time',
+                ]));
+            @endphp
+            <script type="application/json" id="turnaroundRows">@json($turnaroundRows)</script>
+        </div>
+
+        {{-- By office/department --}}
+        <div class="tab-pane fade" id="tab-office" role="tabpanel">
+            @include('home.partials.turnaround_office_table', ['rows' => $officeReport])
+        </div>
+
+        {{-- Daily / Weekly / Monthly --}}
+        @foreach (['daily' => [$dailyReport, 'Date'], 'weekly' => [$weeklyReport, 'Week'], 'monthly' => [$monthlyReport, 'Month']] as $key => [$report, $periodLabel])
+            <div class="tab-pane fade" id="tab-{{ $key }}" role="tabpanel">
+                @include('home.partials.turnaround_summary_table', ['rows' => $report, 'periodLabel' => $periodLabel])
+            </div>
+        @endforeach
+    </div>
+</section>

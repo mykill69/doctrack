@@ -3359,119 +3359,98 @@ private function normalizeOffice($value): string
 }
 
 /**
- * Turnaround rows of the document tracking slips (doctrack_slip table).
+ * Turnaround rows of the document tracking slips (doctrack_slip / logs_tracking).
  *
- * A "transaction" is one docslip_id. It is counted as completed when every
- * recipient row has already been acknowledged (doctrack_stat = 6).
+ * One row per recipient who acknowledged:
+ *   start = when the document was SENT to that recipient (logs_tracking status 2)
+ *   end   = when that recipient ACKNOWLEDGED it        (logs_tracking status 6)
  */
 private function buildTrackingTurnaroundRows(Request $request, $startDate, $endDate)
 {
     $user = auth()->user();
     $userId = $user->id;
-
-    // Only user id 56, records officers and administrators can see every
-    // transaction. Standard users only see their own completed transactions.
     $canViewAll = $this->canViewAllTurnaround($user);
 
-    // Only fully acknowledged transactions (all recipient rows are status 6).
-    $completedIds = Doctrack::query()
-        ->select('docslip_id')
+    // When each recipient was sent the document (date filter = sent date)
+    $sentQuery = LogsTracking::query()
+        ->where('logs_status', 2)
         ->whereNotNull('update_by')
-        ->groupBy('docslip_id')
-        ->havingRaw('SUM(CASE WHEN doctrack_stat <> 6 THEN 1 ELSE 0 END) = 0')
-        ->pluck('docslip_id');
+        ->selectRaw('docslip_id, update_by, MIN(created_at) AS sent_at')
+        ->groupBy('docslip_id', 'update_by');
 
-    // The first log is the date received and the last acknowledgement log is
-    // the date acknowledged.
-    $logSummary = LogsTracking::query()
-        ->selectRaw('docslip_id, MIN(created_at) AS started_at, MAX(CASE WHEN logs_status = 6 THEN created_at END) AS finished_at')
-        ->whereIn('docslip_id', $completedIds)
-        ->groupBy('docslip_id')
-        ->get()
-        ->filter(function ($row) use ($startDate, $endDate) {
-            if (!$row->started_at || !$row->finished_at) {
-                return false;
-            }
+    if ($startDate) {
+        $sentQuery->where('created_at', '>=', $startDate);
+    }
+    if ($endDate) {
+        $sentQuery->where('created_at', '<=', $endDate);
+    }
 
-            $started = Carbon::parse($row->started_at);
+    if (!$canViewAll) {
+        $sentQuery->where('update_by', $userId);
+    }
 
-            if ($startDate && $started->lt($startDate)) {
-                return false;
-            }
+    // toBase(): plain rows with "Y-m-d H:i:s" strings (no model hydration) – fast
+    // for thousands of rows, and the strings can be compared directly.
+    $sent = $sentQuery->toBase()->get();
 
-            if ($endDate && $started->gt($endDate)) {
-                return false;
-            }
+    if ($sent->isEmpty()) {
+        return collect();
+    }
 
-            return true;
-        });
+    $docslipIds = $sent->pluck('docslip_id')->unique()->values();
 
-    $docslipIds = $logSummary->pluck('docslip_id')->unique()->values();
-
-    // One row of information per transaction.
-    $details = Doctrack::query()
-        ->selectRaw('docslip_id, MIN(user_id) AS creator_id, MAX(ctrl_no) AS ctrl_no, MIN(user_name) AS user_name')
-        ->whereIn('docslip_id', $docslipIds)
-        ->groupBy('docslip_id')
-        ->get()
-        ->keyBy('docslip_id');
-
-    // The person who gave the final acknowledgement is the office that
-    // actually completed the transaction.
-    $lastAckLogs = LogsTracking::query()
+    // Acknowledgement times of those documents: "docslip_id|update_by" => [times (sorted)]
+    $acks = [];
+    LogsTracking::query()
         ->whereIn('docslip_id', $docslipIds)
         ->where('logs_status', 6)
+        ->whereNotNull('update_by')
         ->orderBy('created_at')
+        ->toBase()
         ->get(['docslip_id', 'update_by', 'created_at'])
-        ->groupBy('docslip_id')
-        ->map(function ($logs) {
-            return $logs->last();
+        ->each(function ($log) use (&$acks) {
+            $acks[$log->docslip_id . '|' . $log->update_by][] = $log->created_at;
         });
 
-    $creatorIds = $details->pluck('creator_id')->filter()->unique();
-    $ackUserIds = $lastAckLogs->pluck('update_by')->filter()->unique();
+    $ctrlNos = Doctrack::query()
+        ->whereIn('docslip_id', $docslipIds)
+        ->selectRaw('docslip_id, MAX(ctrl_no) AS ctrl_no')
+        ->groupBy('docslip_id')
+        ->pluck('ctrl_no', 'docslip_id');
 
-    $users = User::whereIn('id', $creatorIds->merge($ackUserIds)->unique()->values())
-        ->get()
+    $users = User::whereIn('id', $sent->pluck('update_by')->unique()->values())
+        ->get(['id', 'fname', 'lname', 'department', 'position'])
         ->keyBy('id');
 
     $threshold = 24 * 60;
     $rows = collect();
 
-    foreach ($logSummary as $log) {
-        $detail = $details->get($log->docslip_id);
-
-        if (!$detail) {
-            continue;
+    foreach ($sent as $item) {
+        // First acknowledgement of this recipient made after it was sent
+        $ackAt = null;
+        foreach ($acks[$item->docslip_id . '|' . $item->update_by] ?? [] as $time) {
+            if ($time >= $item->sent_at) {
+                $ackAt = $time;
+                break;
+            }
         }
 
-        $creator = $users->get($detail->creator_id);
-        $ackLog = $lastAckLogs->get($log->docslip_id);
-        $ackUser = $ackLog ? $users->get($ackLog->update_by) : null;
+        if ($ackAt === null) {
+            continue; // not acknowledged yet
+        }
 
-        $source = $creator
-            ? trim($creator->fname . ' ' . $creator->lname)
-            : ($detail->user_name ?: 'N/A');
-
-        $personnel = $ackUser
-            ? trim($ackUser->fname . ' ' . $ackUser->lname)
-            : $source;
-
-        $office = $ackUser
-            ? ($ackUser->department ?: ($ackUser->position ?: 'N/A'))
-            : ($creator ? ($creator->department ?: ($creator->position ?: 'N/A')) : 'N/A');
-
-        $started = Carbon::parse($log->started_at);
-        $finished = Carbon::parse($log->finished_at);
+        $started = Carbon::parse($item->sent_at);
+        $finished = Carbon::parse($ackAt);
+        $recipient = $users->get($item->update_by);
         $diffInMinutes = (int) round($started->diffInMinutes($finished));
 
         $rows->push([
-            'personnel' => $personnel,
-            'office' => $office,
-            'source' => $source,
-            'ctrl_no' => $detail->ctrl_no ?: 'N/A',
-            'reference' => $log->docslip_id,
-            'actor_id' => $ackUser ? $ackUser->id : null,
+            'personnel' => $recipient ? trim($recipient->fname . ' ' . $recipient->lname) : 'N/A',
+            'office' => $recipient ? ($recipient->department ?: ($recipient->position ?: 'N/A')) : 'N/A',
+            'source' => null,
+            'ctrl_no' => $ctrlNos->get($item->docslip_id) ?: $item->docslip_id,
+            'reference' => $item->docslip_id,
+            'actor_id' => $item->update_by,
             'date_received' => $started->format('m/d/Y H:i'),
             'date_completed' => $finished->format('m/d/Y H:i'),
             'started_at' => $started,
@@ -3482,56 +3461,46 @@ private function buildTrackingTurnaroundRows(Request $request, $startDate, $endD
         ]);
     }
 
-    // Standard users only see transactions that they themselves completed
-    // (the last acknowledgement was made by their account).
-    if (!$canViewAll) {
-        $rows = $rows->filter(function ($row) use ($userId) {
-            return (int) $row['actor_id'] === (int) $userId;
-        })->values();
-    }
-
     return $rows;
 }
 
 /**
- * Turnaround rows of the routing slips (routing_slip table).
+ * Turnaround rows of the routing slips (routing_slip / logs).
  *
- * A routing slip is counted as completed when route_status = 3. The
- * turnaround time is measured from the date it was received up to its last
- * acknowledgement (or its last routing action when there is no acknowledgement).
+ * One row per routed personnel who acknowledged:
+ *   start = when the Records Office routed the slip to that personnel (logs.created_at)
+ *   end   = when that personnel ACKNOWLEDGED it (logs.acknowledged_at)
  */
 private function buildRoutingTurnaroundRows(Request $request, $startDate, $endDate)
 {
     $user = auth()->user();
     $userId = $user->id;
     $userOffice = $this->normalizeOffice($user->department ?? '');
-
-    // Only user id 56, records officers and administrators can see every
-    // routing slip. Standard users only see their own completed slips.
     $canViewAll = $this->canViewAllTurnaround($user);
 
-    $query = RoutingSlip::query()->where('route_status', 3);
-
-    if ($startDate) {
-        $query->whereDate('date_received', '>=', $startDate->toDateString());
-    }
-
-    if ($endDate) {
-        $query->whereDate('date_received', '<=', $endDate->toDateString());
-    }
-
-    $slips = $query->get();
-    $rslipIds = $slips->pluck('rslip_id')->filter()->unique()->values();
-
-    $logsByRoute = Log::query()
-        ->whereIn('route_id', $rslipIds)
-        ->get(['route_id', 'new_destination', 'status_update', 'created_at'])
-        ->groupBy(function ($log) {
-            return (string) $log->route_id;
+    // Acknowledged routing logs (archived transactions are excluded by the Log model)
+    $query = Log::query()
+        ->where('status_update', 3)
+        ->whereNotNull('new_destination')
+        ->where('new_destination', '!=', '')
+        ->where('action', '!=', 'file updated')
+        ->whereExists(function ($q) {
+            $q->select(DB::raw(1))
+                ->from('routing_slip')
+                ->whereColumn('routing_slip.rslip_id', 'logs.route_id');
         });
 
-    // Map "Firstname Lastname" => department so a destination can be shown
-    // as an office/department.
+    // Date filter = when Records routed the slip to the personnel
+    if ($startDate) {
+        $query->where('logs.created_at', '>=', $startDate);
+    }
+    if ($endDate) {
+        $query->where('logs.created_at', '<=', $endDate);
+    }
+
+    $logs = $query->get(['id', 'route_id', 'new_destination', 'acknowledged_at', 'created_at', 'updated_at']);
+
+    // "Firstname Lastname" => user, to show the office/department
     $destinationUsers = User::query()
         ->select('id', 'fname', 'lname', 'department', 'position')
         ->get()
@@ -3548,56 +3517,24 @@ private function buildRoutingTurnaroundRows(Request $request, $startDate, $endDa
     $threshold = 24 * 60;
     $rows = collect();
 
-    foreach ($slips as $slip) {
-        $slipLogs = $logsByRoute->get((string) $slip->rslip_id, collect());
-
-        if ($slipLogs->isEmpty()) {
-            continue;
-        }
-
-        $firstLog = $slipLogs->sortBy(function ($log) {
-            return $log->created_at;
-        })->first();
-
-        // The last acknowledgement is the actual completion; when there is no
-        // acknowledgement log, the last routing log is used instead.
-        $ackLog = $slipLogs->where('status_update', 3)
-            ->sortByDesc(function ($log) {
-                return $log->created_at;
-            })
-            ->first();
-
-        $completionLog = $ackLog ?: $slipLogs->sortByDesc(function ($log) {
-            return $log->created_at;
-        })->first();
-
-        $started = $slip->created_at
-            ? Carbon::parse($slip->created_at)
-            : Carbon::parse($firstLog->created_at);
-
-        $finished = Carbon::parse($completionLog->created_at);
+    foreach ($logs as $log) {
+        $started = Carbon::parse($log->created_at);
+        $finished = Carbon::parse($log->acknowledged_at ?? $log->updated_at);
 
         if ($finished->lt($started)) {
-            $started = Carbon::parse($firstLog->created_at);
+            continue; // inconsistent data
         }
 
-        $destination = trim((string) ($completionLog->new_destination ?? ''));
-
-        $destinationUser = $destination !== ''
-            ? $destinationUsers->get(mb_strtolower(preg_replace('/\s+/', ' ', $destination)))
-            : null;
-
-        $personnel = $destinationUser['name'] ?? ($destination !== '' ? $destination : 'N/A');
-        $office = $destinationUser['department'] ?? ($destination !== '' ? $destination : 'N/A');
-
+        $destination = trim(preg_replace('/\s+/', ' ', (string) $log->new_destination));
+        $destinationUser = $destinationUsers->get(mb_strtolower($destination));
         $diffInMinutes = (int) round($started->diffInMinutes($finished));
 
         $rows->push([
-            'personnel' => $personnel,
-            'office' => $office,
-            'source' => $slip->source ?: 'N/A',
-            'ctrl_no' => $slip->op_ctrl ?: $slip->rslip_id,
-            'reference' => $slip->rslip_id,
+            'personnel' => $destinationUser['name'] ?? $destination,
+            'office' => $destinationUser['department'] ?? $destination,
+            'source' => null,
+            'ctrl_no' => $log->route_id,
+            'reference' => $log->route_id,
             'actor_id' => $destinationUser['id'] ?? null,
             'date_received' => $started->format('m/d/Y H:i'),
             'date_completed' => $finished->format('m/d/Y H:i'),
@@ -3609,9 +3546,9 @@ private function buildRoutingTurnaroundRows(Request $request, $startDate, $endDa
         ]);
     }
 
-    // Standard users only see slips whose final destination is their own
-    // account. Generic office destinations (not tied to a user account) are
-    // allowed when they match the user's own office.
+    // Standard users only see their own acknowledgements. Generic office
+    // destinations (not tied to a user account) are allowed when they match
+    // the user's own office.
     if (!$canViewAll) {
         $rows = $rows->filter(function ($row) use ($userId, $userOffice) {
             if ((int) $row['actor_id'] === (int) $userId) {
