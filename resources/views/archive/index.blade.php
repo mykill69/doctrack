@@ -2,167 +2,225 @@
 
 @php
     $title = 'Archive Logbook';
+    $typeLabels = ['routing_slip' => 'Routing Slip', 'document_tracking' => 'Document Tracking', 'both' => 'Both'];
 @endphp
 
+@include('home.partials.sta_styles')
+@include('archive.partials.styles')
+
 @section('body')
-    <div class="content-wrapper">
+    <div class="content-wrapper sta" style="background: var(--sta-bg);">
         <div class="content" style="padding-top: 1%;">
             <div class="container-fluid">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="card card-outline card-success">
-                            <div class="card-header">
-                                <h3 class="card-title"><i class="fas fa-archive mr-2"></i>ARCHIVE LOGBOOK</h3>
-                            </div>
-                            <div class="card-body">
-                                <p class="text-muted mb-4">
-                                    Archive previous years of transactions. Archiving only marks records as archived;
-                                    all data, attachments and history are preserved and remain available in the
-                                    Archived History Logbook.
-                                </p>
 
-                                @if (empty($years))
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-info-circle mr-1"></i>
-                                        There are no previous years eligible for archiving yet. Transactions from the
-                                        current year and any year that has already been archived are not listed.
-                                    </div>
-                                @else
-                                    <div class="row">
-                                        <div class="col-md-3">
-                                            <div class="form-group">
-                                                <label for="archiveYear">Previous Year</label>
-                                                <select id="archiveYear" class="form-control">
-                                                    @foreach ($years as $year)
-                                                        <option value="{{ $year }}" {{ (string) $year === (string) $defaultYear ? 'selected' : '' }}>
-                                                            {{ $year }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-group">
-                                                <label for="archiveType">Transaction Type</label>
-                                                <select id="archiveType" class="form-control">
-                                                    <option value="both">Both</option>
-                                                    <option value="routing_slip">Routing Slip</option>
-                                                    <option value="document_tracking">Document Tracking</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6 d-flex align-items-end">
-                                            <div class="form-group w-100">
-                                                <button type="button" id="previewBtn" class="btn btn-outline-success">
-                                                    <i class="fas fa-search mr-1"></i> Preview Records
-                                                </button>
-                                                <button type="button" id="archiveBtn" class="btn btn-success ml-2" disabled>
-                                                    <i class="fas fa-archive mr-1"></i> Archive Selected Year
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div id="previewPanel" class="mt-2" style="display: none;">
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="info-box bg-light">
-                                                    <span class="info-box-icon bg-success"><i class="fas fa-route"></i></span>
-                                                    <div class="info-box-content">
-                                                        <span class="info-box-text">Routing Slips</span>
-                                                        <span class="info-box-number" id="previewRouting">0</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="info-box bg-light">
-                                                    <span class="info-box-icon bg-info"><i class="fas fa-file-alt"></i></span>
-                                                    <div class="info-box-content">
-                                                        <span class="info-box-text">Document Tracking</span>
-                                                        <span class="info-box-number" id="previewDocument">0</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="info-box bg-light">
-                                                    <span class="info-box-icon bg-warning"><i class="fas fa-layer-group"></i></span>
-                                                    <div class="info-box-content">
-                                                        <span class="info-box-text">Eligible Transactions</span>
-                                                        <span class="info-box-number" id="previewTotal">0</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endif
-                            </div>
+                {{-- ================= Header ================= --}}
+                <section class="sta-header" aria-labelledby="archTitle">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 16px;">
+                        <div style="min-width: 260px; flex: 1;">
+                            <div class="sta-eyebrow"><i class="fas fa-archive mr-1" aria-hidden="true"></i> Records Management</div>
+                            <h1 id="archTitle" class="sta-title">Archive Logbook</h1>
+                            <p class="sta-subtitle">
+                                Move a previous year's transactions out of the daily logbooks to keep them fast and tidy.
+                            </p>
+                        </div>
+                        <a href="{{ route('archive.history') }}" class="btn btn-light border sta-btn">
+                            <i class="fas fa-history mr-1" aria-hidden="true"></i> View Archived History
+                        </a>
+                    </div>
+                    <div class="arch-safe mt-3">
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                        <div>
+                            <strong>Nothing is deleted.</strong>
+                            Archiving only marks records as archived — all data, attachments and history stay available
+                            (read-only) in the Archived History Logbook.
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="card card-outline card-secondary">
-                            <div class="card-header">
-                                <h3 class="card-title"><i class="fas fa-list mr-2"></i>RECENT ARCHIVE OPERATIONS</h3>
-                            </div>
-                            <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-hover table-sm" style="font-size: 0.85rem;">
-                                        <thead>
-                                            <tr>
-                                                <th>YEAR</th>
-                                                <th>TRANSACTION TYPE</th>
-                                                <th>RECORDS</th>
-                                                <th>ARCHIVED BY</th>
-                                                <th>DATE ARCHIVED</th>
-                                                <th>STATUS</th>
-                                                <th>MESSAGE</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @forelse ($recentOperations as $operation)
-                                                <tr>
-                                                    <td>{{ $operation->archive_year }}</td>
-                                                    <td>
-                                                        @if ($operation->transaction_type === 'routing_slip')
-                                                            Routing Slip
-                                                        @elseif ($operation->transaction_type === 'document_tracking')
-                                                            Document Tracking
-                                                        @else
-                                                            {{ ucwords(str_replace('_', ' ', $operation->transaction_type)) }}
-                                                        @endif
-                                                    </td>
-                                                    <td>{{ number_format($operation->records_count) }}</td>
-                                                    <td>
-                                                        {{ $operation->archivedBy ? trim($operation->archivedBy->fname . ' ' . $operation->archivedBy->lname) : 'N/A' }}
-                                                    </td>
-                                                    <td>{{ $operation->archived_at ? \Carbon\Carbon::parse($operation->archived_at)->format('M d, Y h:i A') : 'N/A' }}</td>
-                                                    <td>
-                                                        @if ($operation->status === 'completed')
-                                                            <span class="badge badge-success">Completed</span>
-                                                        @elseif ($operation->status === 'skipped')
-                                                            <span class="badge badge-secondary">Skipped</span>
-                                                        @elseif ($operation->status === 'failed')
-                                                            <span class="badge badge-danger">Failed</span>
-                                                        @else
-                                                            <span class="badge badge-warning">Processing</span>
-                                                        @endif
-                                                    </td>
-                                                    <td><small class="text-muted">{{ $operation->message ?: '—' }}</small></td>
-                                                </tr>
-                                            @empty
-                                                <tr>
-                                                    <td colspan="7" class="text-center text-muted">No archive operations yet.</td>
-                                                </tr>
-                                            @endforelse
-                                        </tbody>
-                                    </table>
+                {{-- ================= Summary ================= --}}
+                <section class="sta-kpis sta-kpis-4" aria-label="Archive summary">
+                    <div class="sta-kpi kpi-brand">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Archived Routing Slips</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-route"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['routing_slip']) }}</div>
+                        <div class="sta-kpi-sub">in the archive</div>
+                    </div>
+                    <div class="sta-kpi kpi-info">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Archived Documents</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-file-alt"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['document_tracking']) }}</div>
+                        <div class="sta-kpi-sub">document tracking transactions</div>
+                    </div>
+                    <div class="sta-kpi kpi-success">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Archived Years</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['years']) }}</div>
+                        <div class="sta-kpi-sub">{{ count($years) }} {{ \Illuminate\Support\Str::plural('year', count($years)) }} ready to archive</div>
+                    </div>
+                    <div class="sta-kpi kpi-warning">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Last Archived</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                        </div>
+                        <div class="sta-kpi-value is-text tnum">
+                            {{ $summary['last_archived_at'] ? \Carbon\Carbon::parse($summary['last_archived_at'])->format('M j, Y') : 'Never' }}
+                        </div>
+                        <div class="sta-kpi-sub">
+                            {{ $summary['last_archived_at'] ? \Carbon\Carbon::parse($summary['last_archived_at'])->format('h:i A') : 'No archive run yet' }}
+                        </div>
+                    </div>
+                </section>
+
+                {{-- ================= Archive a year ================= --}}
+                <section class="sta-panel" aria-labelledby="archRunTitle">
+                    <div class="arch-panel-head">
+                        <h2 id="archRunTitle" class="arch-panel-title"><i class="fas fa-archive mr-2" aria-hidden="true"></i>Archive a Previous Year</h2>
+                    </div>
+                    <div class="sta-panel-body">
+                        @if (empty($years))
+                            <div class="arch-empty">
+                                <span class="arch-empty-icon" aria-hidden="true"><i class="fas fa-check-circle"></i></span>
+                                <div>
+                                    <div class="arch-empty-title">You're all caught up</div>
+                                    <p class="mb-0">
+                                        There are no previous years eligible for archiving. Transactions from the current year
+                                        ({{ now()->year }}) and years that were already archived are not listed.
+                                    </p>
                                 </div>
                             </div>
-                        </div>
+                        @else
+                            <ol class="arch-steps" aria-label="Steps">
+                                <li><span class="num">1</span> Choose a year and type</li>
+                                <li><span class="num">2</span> Review the records found</li>
+                                <li><span class="num">3</span> Archive</li>
+                            </ol>
+
+                            <div class="arch-form">
+                                <div class="form-group">
+                                    <label for="archiveYear">Previous Year</label>
+                                    <select id="archiveYear" class="form-control">
+                                        @foreach ($years as $year)
+                                            <option value="{{ $year }}" {{ (string) $year === (string) $defaultYear ? 'selected' : '' }}>
+                                                {{ $year }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="archiveType">Transaction Type</label>
+                                    <select id="archiveType" class="form-control">
+                                        <option value="both">Both</option>
+                                        <option value="routing_slip">Routing Slip</option>
+                                        <option value="document_tracking">Document Tracking</option>
+                                    </select>
+                                </div>
+                                <div class="arch-form-actions">
+                                    <button type="button" id="previewBtn" class="btn btn-light border sta-btn">
+                                        <i class="fas fa-search mr-1"></i> Preview Records
+                                    </button>
+                                    <button type="button" id="archiveBtn" class="btn sta-btn sta-btn-primary" disabled>
+                                        <i class="fas fa-archive mr-1"></i> Archive Selected Year
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="previewPanel" class="mt-3" style="display: none;" aria-live="polite">
+                                <div class="arch-preview">
+                                    <div class="arch-preview-item">
+                                        <span class="icon" style="--accent: var(--sta-brand); --accent-50: var(--sta-brand-50);" aria-hidden="true"><i class="fas fa-route"></i></span>
+                                        <div>
+                                            <div class="label">Routing Slips</div>
+                                            <div class="value tnum" id="previewRouting">0</div>
+                                        </div>
+                                    </div>
+                                    <div class="arch-preview-item">
+                                        <span class="icon" style="--accent: var(--sta-info); --accent-50: var(--sta-info-50);" aria-hidden="true"><i class="fas fa-file-alt"></i></span>
+                                        <div>
+                                            <div class="label">Document Tracking</div>
+                                            <div class="value tnum" id="previewDocument">0</div>
+                                        </div>
+                                    </div>
+                                    <div class="arch-preview-item is-total">
+                                        <span class="icon" style="--accent: var(--sta-warning); --accent-50: var(--sta-warning-50);" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+                                        <div>
+                                            <div class="label">Eligible Transactions</div>
+                                            <div class="value tnum" id="previewTotal">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     </div>
-                </div>
+                </section>
+
+                {{-- ================= Recent operations ================= --}}
+                <section class="sta-panel" aria-labelledby="archOpsTitle">
+                    <div class="arch-panel-head">
+                        <h2 id="archOpsTitle" class="arch-panel-title"><i class="fas fa-list-ul mr-2" aria-hidden="true"></i>Recent Archive Operations</h2>
+                        <span class="arch-panel-note">Last 10</span>
+                    </div>
+                    <div class="sta-panel-body">
+                        @if ($recentOperations->isEmpty())
+                            <div class="sta-empty">
+                                <i class="fas fa-inbox" aria-hidden="true"></i>
+                                No archive operations yet. Each time a year is archived it will be recorded here.
+                            </div>
+                        @else
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th>Transaction Type</th>
+                                            <th>Records</th>
+                                            <th>Archived By</th>
+                                            <th>Date Archived</th>
+                                            <th>Status</th>
+                                            <th>Message</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($recentOperations as $operation)
+                                            <tr>
+                                                <td class="font-weight-bold tnum">{{ $operation->archive_year }}</td>
+                                                <td>{{ $typeLabels[$operation->transaction_type] ?? ucwords(str_replace('_', ' ', $operation->transaction_type)) }}</td>
+                                                <td class="tnum font-weight-bold">{{ number_format($operation->records_count) }}</td>
+                                                <td>{{ $operation->archivedBy ? trim($operation->archivedBy->fname . ' ' . $operation->archivedBy->lname) : 'N/A' }}</td>
+                                                <td class="tnum">
+                                                    @if ($operation->archived_at)
+                                                        {{ \Carbon\Carbon::parse($operation->archived_at)->format('M j, Y') }}
+                                                        <div class="cell-sub">{{ \Carbon\Carbon::parse($operation->archived_at)->format('h:i A') }}</div>
+                                                    @else
+                                                        <span class="cell-sub">N/A</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if ($operation->status === 'completed')
+                                                        <span class="sta-status st-ontime"><i class="fas fa-check" aria-hidden="true"></i> Completed</span>
+                                                    @elseif ($operation->status === 'skipped')
+                                                        <span class="sta-status st-pending"><i class="fas fa-forward" aria-hidden="true"></i> Skipped</span>
+                                                    @elseif ($operation->status === 'failed')
+                                                        <span class="sta-status st-late"><i class="fas fa-times" aria-hidden="true"></i> Failed</span>
+                                                    @else
+                                                        <span class="sta-status arch-st-processing"><i class="fas fa-spinner" aria-hidden="true"></i> Processing</span>
+                                                    @endif
+                                                </td>
+                                                <td><span class="cell-sub">{{ $operation->message ?: '—' }}</span></td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+
             </div>
         </div>
     </div>
@@ -175,7 +233,6 @@
             var previewUrl = "{{ route('archive.preview') }}";
             var archiveUrl = "{{ route('archive.store') }}";
             var csrfToken = $('meta[name="csrf-token"]').attr('content');
-            var currentType = $('#archiveType').val();
 
             function resetPreview() {
                 previewData = null;
@@ -265,7 +322,7 @@
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonText: 'Yes, archive records',
-                    confirmButtonColor: '#28a745',
+                    confirmButtonColor: '#1F5036',
                     cancelButtonText: 'Cancel'
                 }).then(function(result) {
                     if (!result.isConfirmed) {

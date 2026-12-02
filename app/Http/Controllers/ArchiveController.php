@@ -31,7 +31,9 @@ class ArchiveController extends Controller
             ->limit(10)
             ->get();
 
-        return view('archive.index', compact('years', 'defaultYear', 'recentOperations'));
+        $summary = $this->archiveSummary();
+
+        return view('archive.index', compact('years', 'defaultYear', 'recentOperations', 'summary'));
     }
 
     /**
@@ -117,7 +119,22 @@ class ArchiveController extends Controller
             ->limit(200)
             ->pluck('pres_dept');
 
-        return view('archive.history', compact('years', 'actionUnits'));
+        $summary = $this->archiveSummary();
+
+        return view('archive.history', compact('years', 'actionUnits', 'summary'));
+    }
+
+    /**
+     * Totals shown on the archive pages (is_archived is indexed on both tables).
+     */
+    private function archiveSummary(): array
+    {
+        return [
+            'routing_slip'      => DB::table('routing_slip')->where('is_archived', 1)->count(),
+            'document_tracking' => DB::table('doctrack_slip')->where('is_archived', 1)->distinct()->count('docslip_id'),
+            'years'             => count($this->archiveService->archivedYears()),
+            'last_archived_at'  => ArchiveLog::where('status', 'completed')->max('archived_at'),
+        ];
     }
 
     /**

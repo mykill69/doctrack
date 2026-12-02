@@ -193,7 +193,7 @@
 </style>
 
 <body
-    class="hold-transition sidebar-mini  {{-- sidebar-collapse --}} layout-fixed layout-navbar-fixed layout-footer-fixed text-sm">
+    class="hold-transition sidebar-mini  {{-- sidebar-collapse --}} layout-fixed layout-navbar-fixed text-sm">
 
     <div id="page-loader"
         class="position-fixed top-0 start-0 w-100 h-100 flex-column justify-content-center align-items-center"
@@ -374,10 +374,10 @@
                 @include('menu.sidebar')
             </div>
         </aside>
+        @yield('body')
         <footer class="main-footer">
             <i>Maintained and Managed by Management Information System Office. All rights reserved.</i>
         </footer>
-        @yield('body')
 
 
     </div>

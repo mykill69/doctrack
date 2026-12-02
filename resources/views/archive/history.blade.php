@@ -4,179 +4,253 @@
     $title = 'Archived History Logbook';
 @endphp
 
+@include('home.partials.sta_styles')
+@include('archive.partials.styles')
+
 @section('body')
-    <div class="content-wrapper">
+    <div class="content-wrapper sta" style="background: var(--sta-bg);">
         <div class="content" style="padding-top: 1%;">
             <div class="container-fluid">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="card card-outline card-success">
-                            <div class="card-header">
-                                <h3 class="card-title"><i class="fas fa-clock-rotate-left mr-2"></i>ARCHIVED HISTORY LOGBOOK</h3>
-                                <div class="card-tools">
-                                    <span class="badge badge-dark">Read-only</span>
+
+                {{-- ================= Header ================= --}}
+                <section class="sta-header" aria-labelledby="histTitle">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 16px;">
+                        <div style="min-width: 260px; flex: 1;">
+                            <div class="sta-eyebrow"><i class="fas fa-history mr-1" aria-hidden="true"></i> Records Management</div>
+                            <h1 id="histTitle" class="sta-title">Archived History Logbook</h1>
+                            <p class="sta-subtitle">
+                                Search and view transactions from archived years. Records here can be viewed but not changed.
+                            </p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                            <span class="arch-readonly"><i class="fas fa-lock" aria-hidden="true"></i> Read-only</span>
+                            <a href="{{ route('archive.index') }}" class="btn btn-light border sta-btn">
+                                <i class="fas fa-archive mr-1" aria-hidden="true"></i> Archive Logbook
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                {{-- ================= Summary ================= --}}
+                <section class="sta-kpis sta-kpis-4" aria-label="Archive summary">
+                    <div class="sta-kpi kpi-brand">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Routing Slips</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-route"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['routing_slip']) }}</div>
+                        <div class="sta-kpi-sub">archived</div>
+                    </div>
+                    <div class="sta-kpi kpi-info">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Document Tracking</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-file-alt"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['document_tracking']) }}</div>
+                        <div class="sta-kpi-sub">archived transactions</div>
+                    </div>
+                    <div class="sta-kpi kpi-success">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Archived Years</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+                        </div>
+                        <div class="sta-kpi-value tnum">{{ number_format($summary['years']) }}</div>
+                        <div class="sta-kpi-sub">{{ count($years) ? implode(', ', array_slice(collect($years)->all(), 0, 4)) . (count($years) > 4 ? '…' : '') : 'none yet' }}</div>
+                    </div>
+                    <div class="sta-kpi kpi-warning">
+                        <div class="sta-kpi-top">
+                            <span class="sta-kpi-label">Last Archived</span>
+                            <span class="sta-kpi-icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                        </div>
+                        <div class="sta-kpi-value is-text tnum">
+                            {{ $summary['last_archived_at'] ? \Carbon\Carbon::parse($summary['last_archived_at'])->format('M j, Y') : 'Never' }}
+                        </div>
+                        <div class="sta-kpi-sub">
+                            {{ $summary['last_archived_at'] ? \Carbon\Carbon::parse($summary['last_archived_at'])->format('h:i A') : 'No archive run yet' }}
+                        </div>
+                    </div>
+                </section>
+
+                @if (!$summary['routing_slip'] && !$summary['document_tracking'])
+                    <div class="arch-empty mb-3">
+                        <span class="arch-empty-icon" aria-hidden="true" style="color: var(--sta-info);"><i class="fas fa-info-circle"></i></span>
+                        <div>
+                            <div class="arch-empty-title">The archive is empty</div>
+                            <p class="mb-0">
+                                Nothing has been archived yet. Archived years will appear here after they are archived from the
+                                <a href="{{ route('archive.index') }}">Archive Logbook</a>.
+                            </p>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- ================= Tabs ================= --}}
+                <section class="sta-panel">
+                    <div class="sta-panel-head">
+                        <ul class="nav sta-tabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <a class="nav-link active" id="routing-tab" data-toggle="tab" href="#routingPane" role="tab"
+                                    aria-controls="routingPane" aria-selected="true">
+                                    <i class="fas fa-route" aria-hidden="true"></i> Routing Slip
+                                    <span class="count tnum">{{ number_format($summary['routing_slip']) }}</span>
+                                </a>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <a class="nav-link" id="document-tab" data-toggle="tab" href="#documentPane" role="tab"
+                                    aria-controls="documentPane" aria-selected="false">
+                                    <i class="fas fa-file-alt" aria-hidden="true"></i> Document Tracking
+                                    <span class="count tnum">{{ number_format($summary['document_tracking']) }}</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="tab-content sta-panel-body">
+                        {{-- ---------- Routing Slip ---------- --}}
+                        <div class="tab-pane fade show active" id="routingPane" role="tabpanel" aria-labelledby="routing-tab">
+                            <div class="arch-filters" role="search" aria-label="Filter archived routing slips">
+                                <div>
+                                    <label for="routingYear">Year</label>
+                                    <select id="routingYear" class="form-control archive-filter">
+                                        <option value="">All archived years</option>
+                                        @foreach ($years as $year)
+                                            <option value="{{ $year }}">{{ $year }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="routingDateFrom">Date From</label>
+                                    <input type="date" id="routingDateFrom" class="form-control archive-filter">
+                                </div>
+                                <div>
+                                    <label for="routingDateTo">Date To</label>
+                                    <input type="date" id="routingDateTo" class="form-control archive-filter">
+                                </div>
+                                <div>
+                                    <label for="routingCtrlNo">CTRL #</label>
+                                    <input type="text" id="routingCtrlNo" class="form-control archive-filter" placeholder="e.g. 1234">
+                                </div>
+                                <div>
+                                    <label for="routingSubject">Subject</label>
+                                    <input type="text" id="routingSubject" class="form-control archive-filter" placeholder="Subject matter">
+                                </div>
+                                <div>
+                                    <label for="routingSource">Source</label>
+                                    <input type="text" id="routingSource" class="form-control archive-filter" placeholder="Source">
+                                </div>
+                                <div>
+                                    <label for="routingActionUnit">Action Unit</label>
+                                    <select id="routingActionUnit" class="form-control archive-filter">
+                                        <option value="">All action units</option>
+                                        @foreach ($actionUnits as $actionUnit)
+                                            <option value="{{ $actionUnit }}">{{ $actionUnit }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="arch-filter-actions">
+                                    <button type="button" id="routingApply" class="btn sta-btn sta-btn-primary">
+                                        <i class="fas fa-filter mr-1"></i> Apply Filters
+                                    </button>
+                                    <button type="button" id="routingReset" class="btn btn-light border sta-btn">
+                                        <i class="fas fa-undo mr-1"></i> Reset
+                                    </button>
+                                    <span class="arch-filter-hint"><i class="fas fa-keyboard mr-1" aria-hidden="true"></i>Tip: press Enter in any field to apply</span>
                                 </div>
                             </div>
-                            <div class="card-body">
-                                <ul class="nav nav-tabs" role="tablist">
-                                    <li class="nav-item">
-                                        <a class="nav-link active" id="routing-tab" data-toggle="tab" href="#routingPane" role="tab">
-                                            <i class="fas fa-route mr-1"></i> Routing Slip
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link" id="document-tab" data-toggle="tab" href="#documentPane" role="tab">
-                                            <i class="fas fa-file-alt mr-1"></i> Document Tracking
-                                        </a>
-                                    </li>
-                                </ul>
 
-                                <div class="tab-content pt-3">
-                                    <div class="tab-pane fade show active" id="routingPane" role="tabpanel">
-                                        <div class="row mb-3">
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Year</label>
-                                                <select id="routingYear" class="form-control form-control-sm archive-filter">
-                                                    <option value="">All archived years</option>
-                                                    @foreach ($years as $year)
-                                                        <option value="{{ $year }}">{{ $year }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Date From</label>
-                                                <input type="date" id="routingDateFrom" class="form-control form-control-sm archive-filter">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Date To</label>
-                                                <input type="date" id="routingDateTo" class="form-control form-control-sm archive-filter">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">CTRL #</label>
-                                                <input type="text" id="routingCtrlNo" class="form-control form-control-sm archive-filter" placeholder="e.g. 1234">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Subject</label>
-                                                <input type="text" id="routingSubject" class="form-control form-control-sm archive-filter" placeholder="Subject matter">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Source</label>
-                                                <input type="text" id="routingSource" class="form-control form-control-sm archive-filter" placeholder="Source">
-                                            </div>
-                                            <div class="col-md-2 mt-2">
-                                                <label class="small mb-1">Action Unit</label>
-                                                <select id="routingActionUnit" class="form-control form-control-sm archive-filter">
-                                                    <option value="">All action units</option>
-                                                    @foreach ($actionUnits as $actionUnit)
-                                                        <option value="{{ $actionUnit }}">{{ $actionUnit }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-10 mt-2 d-flex align-items-end">
-                                                <button type="button" id="routingApply" class="btn btn-sm btn-success">
-                                                    <i class="fas fa-filter mr-1"></i> Apply Filters
-                                                </button>
-                                                <button type="button" id="routingReset" class="btn btn-sm btn-outline-secondary ml-2">
-                                                    <i class="fas fa-undo mr-1"></i> Reset
-                                                </button>
-                                            </div>
-                                        </div>
+                            <div class="table-responsive">
+                                <table id="routingHistoryTable" class="table table-hover arch-table" style="width: 100%;">
+                                    <thead>
+                                        <tr>
+                                            <th>CTRL #</th>
+                                            <th>Date Received</th>
+                                            <th>Source</th>
+                                            <th>Subject Matter</th>
+                                            <th>Action Unit</th>
+                                            <th>Received By/Date</th>
+                                            <th>Action Taken</th>
+                                            <th>Date Released</th>
+                                            <th>Remarks</th>
+                                            <th>File Name</th>
+                                            <th>Updated Date/By</th>
+                                            <th>Validity</th>
+                                            <th>Logbook Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                        </div>
 
-                                        <div class="table-responsive">
-                                            <table id="routingHistoryTable" class="table table-bordered table-hover"
-                                                style="font-size: 0.78rem; width: 100%;">
-                                                <thead>
-                                                    <tr>
-                                                        <th>CTRL #</th>
-                                                        <th>DATE RECEIVED</th>
-                                                        <th>SOURCE</th>
-                                                        <th>SUBJECT MATTER</th>
-                                                        <th>ACTION UNIT</th>
-                                                        <th>RECEIVED BY/DATE</th>
-                                                        <th>ACTION TAKEN</th>
-                                                        <th>DATE RELEASED</th>
-                                                        <th>REMARKS</th>
-                                                        <th>FILE NAME</th>
-                                                        <th>UPDATED DATE/BY</th>
-                                                        <th>VALIDITY</th>
-                                                        <th>LOGBOOK STATUS</th>
-                                                        <th>ACTION</th>
-                                                    </tr>
-                                                </thead>
-                                            </table>
-                                        </div>
-                                    </div>
-
-                                    <div class="tab-pane fade" id="documentPane" role="tabpanel">
-                                        <div class="row mb-3">
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Year</label>
-                                                <select id="documentYear" class="form-control form-control-sm document-filter">
-                                                    <option value="">All archived years</option>
-                                                    @foreach ($years as $year)
-                                                        <option value="{{ $year }}">{{ $year }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Date From</label>
-                                                <input type="date" id="documentDateFrom" class="form-control form-control-sm document-filter">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Date To</label>
-                                                <input type="date" id="documentDateTo" class="form-control form-control-sm document-filter">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">CTRL #</label>
-                                                <input type="text" id="documentCtrlNo" class="form-control form-control-sm document-filter" placeholder="e.g. CPSU123">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Subject</label>
-                                                <input type="text" id="documentSubject" class="form-control form-control-sm document-filter" placeholder="Document title/type">
-                                            </div>
-                                            <div class="col-md-2">
-                                                <label class="small mb-1">Source</label>
-                                                <input type="text" id="documentSource" class="form-control form-control-sm document-filter" placeholder="Source">
-                                            </div>
-                                            <div class="col-md-6 mt-2 d-flex align-items-end">
-                                                <button type="button" id="documentApply" class="btn btn-sm btn-success">
-                                                    <i class="fas fa-filter mr-1"></i> Apply Filters
-                                                </button>
-                                                <button type="button" id="documentReset" class="btn btn-sm btn-outline-secondary ml-2">
-                                                    <i class="fas fa-undo mr-1"></i> Reset
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div class="table-responsive">
-                                            <table id="documentHistoryTable" class="table table-bordered table-hover"
-                                                style="font-size: 0.78rem; width: 100%;">
-                                                <thead>
-                                                    <tr>
-                                                        <th>CTRL #</th>
-                                                        <th>DATE RECEIVED</th>
-                                                        <th>SOURCE</th>
-                                                        <th>SUBJECT MATTER</th>
-                                                        <th>ACTION UNIT</th>
-                                                        <th>RECEIVED BY/DATE</th>
-                                                        <th>ACTION TAKEN</th>
-                                                        <th>DATE RELEASED</th>
-                                                        <th>REMARKS</th>
-                                                        <th>FILE NAME</th>
-                                                        <th>UPDATED DATE/BY</th>
-                                                        <th>VALIDITY</th>
-                                                        <th>LOGBOOK STATUS</th>
-                                                        <th>ACTION</th>
-                                                    </tr>
-                                                </thead>
-                                            </table>
-                                        </div>
-                                    </div>
+                        {{-- ---------- Document Tracking ---------- --}}
+                        <div class="tab-pane fade" id="documentPane" role="tabpanel" aria-labelledby="document-tab">
+                            <div class="arch-filters" role="search" aria-label="Filter archived document tracking">
+                                <div>
+                                    <label for="documentYear">Year</label>
+                                    <select id="documentYear" class="form-control document-filter">
+                                        <option value="">All archived years</option>
+                                        @foreach ($years as $year)
+                                            <option value="{{ $year }}">{{ $year }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
+                                <div>
+                                    <label for="documentDateFrom">Date From</label>
+                                    <input type="date" id="documentDateFrom" class="form-control document-filter">
+                                </div>
+                                <div>
+                                    <label for="documentDateTo">Date To</label>
+                                    <input type="date" id="documentDateTo" class="form-control document-filter">
+                                </div>
+                                <div>
+                                    <label for="documentCtrlNo">CTRL #</label>
+                                    <input type="text" id="documentCtrlNo" class="form-control document-filter" placeholder="e.g. CPSU123">
+                                </div>
+                                <div>
+                                    <label for="documentSubject">Subject</label>
+                                    <input type="text" id="documentSubject" class="form-control document-filter" placeholder="Document title/type">
+                                </div>
+                                <div>
+                                    <label for="documentSource">Source</label>
+                                    <input type="text" id="documentSource" class="form-control document-filter" placeholder="Source">
+                                </div>
+                                <div class="arch-filter-actions">
+                                    <button type="button" id="documentApply" class="btn sta-btn sta-btn-primary">
+                                        <i class="fas fa-filter mr-1"></i> Apply Filters
+                                    </button>
+                                    <button type="button" id="documentReset" class="btn btn-light border sta-btn">
+                                        <i class="fas fa-undo mr-1"></i> Reset
+                                    </button>
+                                    <span class="arch-filter-hint"><i class="fas fa-keyboard mr-1" aria-hidden="true"></i>Tip: press Enter in any field to apply</span>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table id="documentHistoryTable" class="table table-hover arch-table" style="width: 100%;">
+                                    <thead>
+                                        <tr>
+                                            <th>CTRL #</th>
+                                            <th>Date Received</th>
+                                            <th>Source</th>
+                                            <th>Subject Matter</th>
+                                            <th>Action Unit</th>
+                                            <th>Received By/Date</th>
+                                            <th>Action Taken</th>
+                                            <th>Date Released</th>
+                                            <th>Remarks</th>
+                                            <th>File Name</th>
+                                            <th>Updated Date/By</th>
+                                            <th>Validity</th>
+                                            <th>Logbook Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                </table>
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
+
             </div>
         </div>
     </div>
