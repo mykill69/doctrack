@@ -1886,6 +1886,7 @@ public function updateAssign(Request $request, $routeId)
     $routingSlip->route_status = 2;
     $routingSlip->assigned_to  = $assignedTo;
     $routingSlip->assign_com   = $assignCom;
+    $routingSlip->rerouted_at  = now();
     $routingSlip->save();
 
     // Update the log
@@ -2348,6 +2349,7 @@ public function updateReroute(Request $request, $id)
     $routingSlip->update([
         'routed_users' => implode(', ', $finalDestinations),
         'route_status' => 3,
+        'rerouted_at'  => now(),
     ]);
 
     return redirect()->route('viewSlip')->with('success', 'Document rerouted successfully!');

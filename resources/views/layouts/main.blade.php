@@ -42,6 +42,25 @@
 </head>
 
 <style>
+    /* Footer always sits below the page content.
+       AdminLTE's height: 100% locks the content to one screen, so long pages
+       spilled out of it and over the footer. */
+    body > .wrapper {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+    }
+
+    body > .wrapper > .content-wrapper {
+        height: auto;
+        flex: 1 0 auto;
+    }
+
+    body > .wrapper > .main-footer {
+        order: 1;
+        flex-shrink: 0;
+    }
+
     /* Sidebar links text color */
     .main-sidebar .nav-sidebar .nav-link {
         color: #1F5036 !important;
@@ -374,10 +393,12 @@
                 @include('menu.sidebar')
             </div>
         </aside>
-        @yield('body')
+        {{-- Kept before the page body so unclosed tags in a page cannot swallow it;
+             CSS (order: 1) displays it after the content. --}}
         <footer class="main-footer">
             <i>Maintained and Managed by Management Information System Office. All rights reserved.</i>
         </footer>
+        @yield('body')
 
 
     </div>

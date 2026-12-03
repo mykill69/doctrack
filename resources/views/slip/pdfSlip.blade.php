@@ -202,7 +202,8 @@ letter-spacing: 5px;
                             <td colspan="2"></td>
                             <td colspan="2"
                                 style="text-align: right;font-family: Verdana, sans-serif;font-size:10px;">Date:
-                                <u>{{ \Carbon\Carbon::parse($routingSlip->date_received)->format('F d, Y') }}</u>
+                                {{-- Date the President's Office routed it back to Records (older slips have no record of it) --}}
+                                <u>{{ \Carbon\Carbon::parse($routingSlip->pres_returned_at ?? $routingSlip->date_received)->format($routingSlip->pres_returned_at ? 'F d, Y h:i A' : 'F d, Y') }}</u>
                             </td>
                         </tr>
 
@@ -349,7 +350,7 @@ letter-spacing: 5px;
                                 <td colspan="2"
                                     style="text-align: right; font-family: Verdana, sans-serif;font-size:10px;">
                                     Date:
-                                    <u>{{ \Carbon\Carbon::parse($routingSlip->updated_at)->format('F d, Y') }}</u>
+                                    <u>{{ \Carbon\Carbon::parse($routingSlip->rerouted_at ?? $routingSlip->updated_at)->format('F d, Y h:i A') }}</u>
                                 </td>
                             </tr>
 

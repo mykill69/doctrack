@@ -33,6 +33,7 @@ class RoutingSlip extends Model
         'date_received',
         'sent_to_pres_at',
         'pres_returned_at',
+        'rerouted_at',
         'is_archived',
         'archived_at',
         'archived_by',
@@ -43,6 +44,7 @@ class RoutingSlip extends Model
         'archived_at' => 'datetime',
         'sent_to_pres_at' => 'datetime',
         'pres_returned_at' => 'datetime',
+        'rerouted_at' => 'datetime',
     ];
 
     /**
