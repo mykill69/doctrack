@@ -139,7 +139,7 @@ letter-spacing: 5px;
 
     .route-number {
         position: absolute;
-        top: 0;
+        top: 0.25in;
         right: 0;
         margin: 0;
         padding: 0;
