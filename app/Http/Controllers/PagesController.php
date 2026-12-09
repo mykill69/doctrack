@@ -837,15 +837,8 @@ public function getDoctrackData(Request $request)
 
     $orderColumn = $sortMap[$requestedColumn] ?? 'doctrack_slip.created_at';
 
-    $query = Doctrack::with(['createdBy', 'doctrackFile'])
-        ->where(function ($q) use ($userId, $userFullName) {
-            $q->where('user_id', $userId)
-              ->orWhere('update_by', $userId)
-              ->orWhere(function ($sq) use ($userFullName, $userId) {
-                  $sq->where('user_name', $userFullName)
-                    ->where('user_id', $userId);
-              });
-        });
+    // ✅ Same account scope as the sidebar "Tracking Document" badge
+    $query = \App\Support\AccessScope::doctrack(Doctrack::with(['createdBy', 'doctrackFile']), $user);
 
     // ✅ TOTAL records (before the search filter)
     $totalRecords = (clone $query)->count();
@@ -1666,18 +1659,11 @@ public function served()
 
         // The documents the logged in user is allowed to see
         // Only the person the document was routed to can see it (not the rest of their department)
-        $applyScope = function ($query) use ($userId, $userFullName, $userRole) {
-            $query->whereNotNull('new_user');
-
-            if ($userRole !== 'records_officer') {
-                $query->where(function ($q) use ($userId, $userFullName) {
-                    $q->where('new_user', $userId)
-                      ->orWhere('user_id', $userId)
-                      ->orWhere('new_destination', $userFullName);
-                });
-            }
-
-            return $query;
+        // ✅ Shared with the sidebar "Completed" badge. Only the main Records Office
+        //    accounts (Incoming 56 / Outgoing 1235) see every served document; other
+        //    records officers (e.g. Job Application 1236) only see their own.
+        $applyScope = function ($query) use ($user) {
+            return \App\Support\AccessScope::served($query, $user);
         };
 
         // The search is done by the database (no row is loaded into PHP)

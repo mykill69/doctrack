@@ -90,23 +90,8 @@
                     <i class="nav-icon fas fa-check"></i>
                     <p>Completed
                         @php
-                            $user = auth()->user();
-                            $userId = $user->id;
-                            $userFullName = trim($user->fname . ' ' . $user->lname);
-                            $userRole = $user->role;
-
-                            // Same scope as PagesController::getServedData (only the person it was routed to)
-                            $servedQuery = Log::whereNotNull('new_user');
-
-                            if ($userRole !== 'records_officer') {
-                                $servedQuery->where(function ($q) use ($userId, $userFullName) {
-                                    $q->where('new_user', $userId)
-                                        ->orWhere('user_id', $userId)
-                                        ->orWhere('new_destination', $userFullName);
-                                });
-                            }
-
-                            $statusUpdateCount = $servedQuery->distinct()->count('route_id');
+                            // ✅ Same scope as the Completed page (PagesController::getServedData)
+                            $statusUpdateCount = \App\Support\AccessScope::servedCount(auth()->user());
                         @endphp
                         <span class="badge badge-success ml-2">{{ $statusUpdateCount }}</span>
                     </p>
@@ -123,7 +108,8 @@
                 class="nav-link {{ request()->routeIs('doctrackSlip') ? 'active' : '' }}">
                 <i class="nav-icon fas fa-route"></i>
                 <p>Tracking Document
-                    <span class="right badge badge-primary">{{ $doctrackCount ?? 0 }}</span>
+                    {{-- ✅ Computed here (not by each page's controller) so it is the same on every page --}}
+                    <span class="right badge badge-primary">{{ \App\Support\AccessScope::pendingDoctrackCount(auth()->user()) }}</span>
                 </p>
             </a>
         </li>
