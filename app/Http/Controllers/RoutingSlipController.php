@@ -28,6 +28,7 @@ use App\Services\ArchiveService;
 use App\Services\EsignatureService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Cache;
 
 
 class RoutingSlipController extends Controller
@@ -39,6 +40,61 @@ class RoutingSlipController extends Controller
  * 563200 KB = 550 MB (per file and for the whole request).
  */
 private const MAX_ROUTING_SLIP_UPLOAD_KB = 563200;
+
+/**
+ * The slip that THIS ACCOUNT already created with this CTRL # this year, if any.
+ *
+ * Every account (Records Office Incoming / Outgoing / Job Application …) keeps its
+ * own logbook and control-number series, so the same number may be used by
+ * different accounts. Archived slips are included so an archived number is never
+ * reused by the same account.
+ */
+private function findCtrlNoDuplicate(string $ctrlNo, int $creatorId, int $year, ?int $exceptId = null): ?RoutingSlip
+{
+    return RoutingSlip::withoutGlobalScope('not_archived')
+        ->where('rslip_id', $ctrlNo)
+        ->where('user_id', $creatorId)
+        ->whereYear('created_at', $year)
+        ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+        ->orderBy('id')
+        ->first();
+}
+
+private function ctrlNoDuplicateMessage(RoutingSlip $slip): string
+{
+    $status = match ((int) $slip->route_status) {
+        1 => 'with the President\'s Office',
+        2 => 'routed back to Records',
+        3 => 'already routed to personnel',
+        default => 'already created',
+    };
+    $creator = User::find($slip->user_id);
+
+    return 'CTRL # ' . $slip->rslip_id . ' was already created'
+        . ($creator ? ' by ' . trim($creator->fname . ' ' . $creator->lname) : '')
+        . ' on ' . $slip->created_at->format('M j, Y g:i A')
+        . ' ("' . Str::limit((string) $slip->subject, 80) . '") and is ' . $status . '.'
+        . ' Please check the existing transaction or use another control number.';
+}
+
+/**
+ * Live check for the Create Routing Slip form (warns while the CTRL # is typed).
+ */
+public function checkCtrlNo(Request $request)
+{
+    $ctrlNo = (string) (int) $request->query('ctrl_no');
+
+    if ((int) $ctrlNo < 1) {
+        return response()->json(['exists' => false]);
+    }
+
+    $duplicate = $this->findCtrlNoDuplicate($ctrlNo, (int) auth()->id(), now()->year);
+
+    return response()->json([
+        'exists'  => (bool) $duplicate,
+        'message' => $duplicate ? $this->ctrlNoDuplicateMessage($duplicate) : null,
+    ]);
+}
 
 public function storeSlip(Request $request)
 {
@@ -64,6 +120,26 @@ public function storeSlip(Request $request)
     $files = $this->uploadedRoutingSlipDocuments($request);
     $this->validateRoutingSlipUploadSize($files);
 
+    // ✅ Do not create the same transaction twice: the CTRL # must not already exist
+    //    in the same series this year. The lock stops two users who submit the same
+    //    number at the same moment from both getting through.
+    $ctrlNo = (string) (int) $request->ctrl_no;
+    $creatorId = (int) auth()->id();
+    $lock = Cache::lock('routing-slip-ctrl:' . $ctrlNo, 15);
+
+    try {
+        $lock->block(10);
+    } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+        return redirect()->back()->withInput()
+            ->withErrors(['ctrl_no' => 'Another user is saving CTRL # ' . $ctrlNo . ' right now. Please try again.']);
+    }
+
+    try {
+    if ($duplicate = $this->findCtrlNoDuplicate($ctrlNo, $creatorId, now()->year)) {
+        return redirect()->back()->withInput()
+            ->withErrors(['ctrl_no' => $this->ctrlNoDuplicateMessage($duplicate)]);
+    }
+
     // Save to DB without modifying PDF
     $routingSlip = RoutingSlip::create([
         'rslip_id' => $request->ctrl_no,
@@ -82,6 +158,9 @@ public function storeSlip(Request $request)
     ]);
 
     $this->storeRoutingSlipUploads($routingSlip, $files);
+    } finally {
+        $lock->release();
+    }
 
     return redirect()->route('viewSlip')->with('success', 'Routing slip was created successfully.');
 }
@@ -1260,15 +1339,13 @@ public function updateSubject(Request $request, $id)
 
     if ($newCtrlNo !== $oldCtrlNo) {
         // Do not allow two active transactions with the same CTRL # in the same year
+        // (same series rule as when the slip is created)
         $year = optional($routingSlip->created_at)->year ?? now()->year;
-        $taken = RoutingSlip::where('rslip_id', $newCtrlNo)
-            ->where('id', '!=', $routingSlip->id)
-            ->whereYear('created_at', $year)
-            ->exists();
+        $taken = $this->findCtrlNoDuplicate($newCtrlNo, (int) $routingSlip->user_id, $year, $routingSlip->id);
 
         if ($taken) {
             return redirect()->back()
-                ->withErrors(['ctrl_no' => "Control Number {$newCtrlNo} is already used by another transaction this year."])
+                ->withErrors(['ctrl_no' => $this->ctrlNoDuplicateMessage($taken)])
                 ->withInput();
         }
     }

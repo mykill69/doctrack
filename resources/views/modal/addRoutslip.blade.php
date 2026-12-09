@@ -21,8 +21,12 @@
                                 </span>
                             </div>
                             <input type="number" class="form-control float-right" id="ctrl_no" name="ctrl_no"
-                                placeholder="Control number" required>
+                                placeholder="Control number" value="{{ old('ctrl_no') }}" required
+                                aria-describedby="ctrlNoWarning">
                         </div>
+                        {{-- ✅ Shown when this CTRL # was already created (checked while typing) --}}
+                        <div id="ctrlNoWarning" class="alert alert-danger py-2 px-3 mb-2 w-100" role="alert"
+                            style="display:none; font-size:.85rem;"></div>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
@@ -116,7 +120,7 @@
 
                         <input type="hidden" id="route_status" name="route_status" value="1" required>
                         <div class="modal-footer col-sm-12">
-                            <button type="submit" class="btn btn-primary">Submit</button>
+                            <button type="submit" class="btn btn-primary" id="routingSlipSubmit">Submit</button>
                         </div>
                 </form>
             </div>
@@ -125,6 +129,41 @@
 </div>
 
 <script>
+    // ✅ Warn right away when the control number was already created
+    (function () {
+        const input = document.getElementById('ctrl_no');
+        const box = document.getElementById('ctrlNoWarning');
+        const submit = document.getElementById('routingSlipSubmit');
+        if (!input || !box) return;
+
+        let timer = null;
+        let lastValue = null;
+
+        function show(message) {
+            box.textContent = message || '';
+            box.style.display = message ? 'block' : 'none';
+            input.classList.toggle('is-invalid', !!message);
+            if (submit) submit.disabled = !!message;
+        }
+
+        function check() {
+            const value = input.value.trim();
+            if (value === lastValue) return;
+            lastValue = value;
+            if (!value || Number(value) < 1) { show(''); return; }
+
+            fetch("{{ route('routingSlip.checkCtrlNo') }}?ctrl_no=" + encodeURIComponent(value), {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(r => r.ok ? r.json() : { exists: false })
+                .then(d => { if (input.value.trim() === value) show(d.exists ? d.message : ''); })
+                .catch(() => show(''));   // the server still checks on submit
+        }
+
+        input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 400); });
+        input.addEventListener('blur', check);
+    })();
+
     // Automatically update the label when files are selected
     document.querySelectorAll('.custom-file-input').forEach(function(input) {
         input.addEventListener('change', function(e) {

@@ -2389,6 +2389,8 @@ public function getViewLogsData(Request $request)
         ->leftJoin('logs', 'logs.doc_id', '=', 'logs_history.doc_id')
         ->leftJoin('assign_logs', 'assign_logs.new_user', '=', 'logs.new_user')
         ->leftJoin('routing_slip', 'routing_slip.id', '=', 'logs_history.doc_id')
+        // ✅ Fallback file name when the log row has none
+        ->leftJoin('documents', 'documents.id', '=', 'logs_history.doc_id')
         ->leftJoin('users as original_users', function ($join) {
             $join->on('logs.user_id', '=', 'original_users.id')
                  ->where('logs_history.status_update', '=', 2);
@@ -2404,6 +2406,7 @@ public function getViewLogsData(Request $request)
             'logs_history.created_at',
             'logs.new_destination',
             'logs.new_file',
+            'documents.file_name as doc_file_name',
             'assign_logs.assigned_to as assign_to',
             'assign_users.fname as assign_fname',
             'assign_users.lname as assign_lname',
@@ -2440,7 +2443,11 @@ public function getViewLogsData(Request $request)
         $logEntry .= $isAssignLog 
             ? '<span class="badge bg-info text-dark">re-assigned</span> ' 
             : '<span class="badge ' . $badgeClass . '">' . $badgeLabel . '</span> ';
-        $logEntry .= 'the file <span class="text-primary" style="font-weight:bold;">' . ($log->new_file ?? 'N/A') . '</span>';
+        // ✅ The log's file, else the transaction's document
+        $fileName = $log->new_file ?: $log->doc_file_name;
+        $logEntry .= $fileName
+            ? 'the file <span class="text-primary" style="font-weight:bold;">' . e($fileName) . '</span>'
+            : '<span class="text-muted">(no file attached)</span>';
         if ($routedTo) {
             $logEntry .= ' and routed it to <span style="font-weight:bold;">' . $routedTo . '</span>';
         }
@@ -2510,11 +2517,20 @@ public function getViewLogsTrackingData(Request $request)
         ->take($length)
         ->get();
 
+    // ✅ Files of the transactions on this page (a transaction can have several files).
+    //    Used when the log row itself did not record the file name.
+    $filesBySlip = DB::table('doctrack_file')
+        ->whereIn('docslip_id', $logsAll->pluck('docslip_id')->unique()->values())
+        ->orderBy('id')
+        ->get(['docslip_id', 'file'])
+        ->groupBy('docslip_id')
+        ->map(fn ($files) => $files->pluck('file')->filter()->unique()->implode(', '));
+
     $data = [];
     foreach ($logsAll as $log) {
         $actor = in_array($log->logs_status, [3, 5, 6]) ? $log->updatedBy : $log->createdBy;
         $target = in_array($log->logs_status, [1, 2]) ? $log->updatedBy : null;
-        $fileName = $log->file_logs ?? 'N/A';
+        $fileName = $log->file_logs ?: ($filesBySlip[$log->docslip_id] ?? null);
 
         $statusBadge = match ((int)$log->logs_status) {
             1 => ['label' => 'Created', 'class' => 'badge-primary'],
@@ -2530,7 +2546,9 @@ public function getViewLogsTrackingData(Request $request)
         $entry = $log->docslip_id . ' - <strong>' . ($actor->fname ?? 'N/A') . ' ' . ($actor->lname ?? '') . '</strong> ';
         $entry .= '<span class="badge ' . $statusBadge['class'] . '">' . $statusBadge['label'] . '</span> ';
         if ($log->logs_status != 7) {
-            $entry .= 'file: <span class="text-primary font-weight-bold">' . $fileName . '</span> ';
+            $entry .= $fileName
+                ? 'file: <span class="text-primary font-weight-bold">' . e($fileName) . '</span> '
+                : '<span class="text-muted">(no file attached)</span> ';
         }
         if ($target && !in_array($log->logs_status, [3, 4, 5, 6, 7])) {
             $entry .= '→ Routed to <strong>' . ($target->fname ?? '') . ' ' . ($target->lname ?? '') . '</strong>';

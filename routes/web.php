@@ -266,6 +266,7 @@ Route::get('/trackingDistributionList/pdf/{id}', [PagesController::class, 'viewT
 
     // Routing slip routes
     Route::post('/routingSlip', [RoutingSlipController::class, 'storeSlip'])->name('storeSlip');
+    Route::get('/routingSlip/check-ctrl', [RoutingSlipController::class, 'checkCtrlNo'])->name('routingSlip.checkCtrlNo');
     Route::get('/routingSlip/edit/{id}', [RoutingSlipController::class, 'editSlip'])->name('editSlip');
     Route::put('/routingSlip/update/{id}', [RoutingSlipController::class, 'updateSlip'])->name('updateSlip');
     Route::get('/routingSlip', [RoutingSlipController::class, 'viewSlip'])->name('viewSlip');
