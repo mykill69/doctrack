@@ -109,7 +109,7 @@
                             <th>Personnel</th>
                             <th>Office / Department</th>
                             <th>Control #</th>
-                            <th>{{ $type === 'routing' ? 'Date Routed by Records' : 'Date Sent' }}</th>
+                            <th>{{ $type === 'routing' ? 'Date Routed Back To Records' : 'Date Sent' }}</th>
                             <th>Date Acknowledged</th>
                             <th>Turnaround Time</th>
                             <th>Remarks</th>
