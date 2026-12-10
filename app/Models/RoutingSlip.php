@@ -22,6 +22,7 @@ class RoutingSlip extends Model
         'subject',
         'trans_remarks',
         'other_remarks',
+        'storage',
         'r_destination',
         'routed_to',
         'assigned_to',

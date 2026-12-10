@@ -54,6 +54,7 @@
                                                 <th>FILE NAME</th>
                                                 <th>DATE UPDATED</th>
                                                 <th>TOTAL DURATION</th>
+                                                <th>STORAGE</th>
                                             </tr>
                                         </thead>
                                     </table>
@@ -79,6 +80,35 @@
                 $('#example1').DataTable().destroy();
             }
 
+            const canEditStorage = @json(auth()->user()->role === 'records_officer');
+
+            // ✅ Save the storage when the field loses focus or Enter is pressed
+            function saveStorage(input) {
+                const $input = $(input);
+                const value = $input.val().trim();
+                if (value === String($input.data('saved'))) return;
+
+                const $status = $input.siblings('.storage-status');
+                $status.removeClass('text-success text-danger').addClass('text-muted').text('Saving...');
+
+                $.ajax({
+                    url: "{{ url('/served/storage') }}/" + $input.data('slip'),
+                    type: 'PUT',
+                    data: { storage: value, _token: "{{ csrf_token() }}" }
+                }).done(function (res) {
+                    $input.data('saved', res.storage).val(res.storage);
+                    $status.removeClass('text-muted').addClass('text-success').text('Saved');
+                    setTimeout(function () { $status.text(''); }, 2000);
+                }).fail(function () {
+                    $status.removeClass('text-muted').addClass('text-danger').text('Not saved, try again');
+                });
+            }
+
+            $('#example1').on('blur', '.storage-input', function () { saveStorage(this); });
+            $('#example1').on('keydown', '.storage-input', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
+            });
+
             // Initialize DataTable
             $('#example1').DataTable({
                 "processing": true,
@@ -102,7 +132,21 @@
                     { "data": "remarks", "name": "remarks", "orderable": false },
                     { "data": "file_name", "name": "file_name" },
                     { "data": "updated_at", "name": "updated_at" },
-                    { "data": "duration", "name": "duration", "orderable": false }
+                    { "data": "duration", "name": "duration", "orderable": false },
+                    {
+                        // ✅ Storage location - the Records Office can type it here
+                        "data": "storage", "name": "storage", "orderable": false,
+                        "render": function (value, type, row) {
+                            const text = $('<div>').text(value || '').html();
+                            if (type !== 'display' || !canEditStorage || !row.storage_slip_id) {
+                                return text;
+                            }
+                            return '<input type="text" class="form-control form-control-sm storage-input" maxlength="255"'
+                                + ' style="min-width:120px" placeholder="e.g. Cabinet A" aria-label="Storage"'
+                                + ' data-slip="' + row.storage_slip_id + '" data-saved="' + text + '" value="' + text + '">'
+                                + '<small class="storage-status text-muted d-block"></small>';
+                        }
+                    }
                 ],
                 "order": [[0, "desc"]],
                 "pageLength": 25,

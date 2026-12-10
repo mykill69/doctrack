@@ -189,6 +189,7 @@ Route::group(['middleware'=>['login_auth']],function(){
     Route::get('/doctrackslip-list', [PagesController::class, 'doctrackSlip'])->name('doctrackSlip');
     Route::get('/doctrackslip-list/data', [PagesController::class, 'getDoctrackData'])->name('doctrackSlip.data');
     Route::get('/served/data', [PagesController::class, 'getServedData'])->name('served.data');
+    Route::put('/served/storage/{routingSlip}', [PagesController::class, 'updateStorage'])->name('served.storage');
     Route::get('/pending/data', [PagesController::class, 'getPendingData'])->name('pending.data');
 
     // Turnaround time report

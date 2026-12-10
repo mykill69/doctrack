@@ -279,7 +279,8 @@ letter-spacing: 5px;
                         <tr>
                             <td colspan="4"
                                 style="text-align: left; border-top: 1px solid black; padding: 0; margin: 0;font-family: Verdana, sans-serif;">
-                                <span style="margin: 0; padding: 5px;">REMARKS:</span>{{ $routingSlip->other_remarks }}
+                                {{-- padding-top keeps REMARKS away from the line above --}}
+                                <span style="display: inline-block; margin: 0; padding: 10px 5px 5px;">REMARKS:</span>{{ $routingSlip->other_remarks }}
                             </td>
                         </tr>
 
@@ -418,7 +419,7 @@ letter-spacing: 5px;
                             <tr>
                                 <td colspan="4"
                                     style="text-align: left; border-top: 1px solid black; padding: 0; margin: 0; font-family: Verdana, sans-serif;">
-                                    <span style="margin: 0; padding: 5px;">REMARKS:</span>
+                                    <span style="display: inline-block; margin: 0; padding: 10px 5px 5px;">REMARKS:</span>
                                 </td>
                             </tr>
 

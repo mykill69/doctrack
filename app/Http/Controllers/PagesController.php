@@ -1642,6 +1642,27 @@ public function served()
 }
 
 /**
+ * Save the storage location of a completed routing slip (records officers only).
+ * Printed in the STORAGE column of the Print Logbook.
+ */
+public function updateStorage(Request $request, $routingSlip)
+{
+    abort_unless(auth()->user()->role === 'records_officer', 403, 'Only the Records Office can set the storage.');
+
+    $data = $request->validate([
+        'storage' => 'nullable|string|max:255',
+    ]);
+
+    $slip = RoutingSlip::findOrFail($routingSlip);
+    $slip->storage = trim((string) ($data['storage'] ?? '')) ?: null;
+    // Only the storage changes: keep updated_at (it is shown as RECEIVED BY/DATE)
+    $slip->timestamps = false;
+    $slip->save();
+
+    return response()->json(['saved' => true, 'storage' => $slip->storage ?? '']);
+}
+
+/**
  * Server-side data for Served DataTables AJAX
  */
     public function getServedData(Request $request)
@@ -1856,6 +1877,9 @@ public function served()
                 'file_name' => $fileName,
                 'updated_at' => $log->updated_at ? $log->updated_at->format('m-d-Y h:i:s A') : 'N/A',
                 'duration' => $duration,
+                // ✅ Storage location (typed by the Records Office, printed in the logbook)
+                'storage' => $exactSlip->storage ?? '',
+                'storage_slip_id' => $exactSlip->id ?? null,
             ];
         }
 

@@ -241,7 +241,7 @@
                                         <span style="margin-top:2px; max-width:150px; word-wrap:break-word; white-space:normal;">{!! $remarks !!}</span>
                                     @endif
                                 </td>
-                                <td></td>
+                                <td>{{ $exactSlip->storage ?? '' }}</td>
                             </tr>
                         @elseif ($doctrack)
                             {{-- ✅ CONTROL NUMBER THAT ONLY EXISTS ON THE DOCUMENT TRACKING SLIP --}}
