@@ -9,8 +9,13 @@ use Illuminate\Support\Facades\Crypt;
 class LoginAuthController extends Controller
 
 {
-    public function getLogin()
+    public function getLogin(Request $request)
     {
+        // KonekTa single sign-on links that point to /login are passed to the SSO route
+        if ($request->filled(['sso_token', 'email', 'timestamp'])) {
+            return redirect()->route('sso.konekta', $request->only(['email', 'timestamp', 'sso_token']));
+        }
+
         return view('login.login');
     }
     

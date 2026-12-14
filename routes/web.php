@@ -11,6 +11,13 @@ use App\Http\Controllers\DoctrackController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\SlipTurnaroundController;
+use App\Http\Controllers\SSOController;
+
+
+// SSO Auto-Login from CPSU KonekTa
+Route::get('/sso/konekta', [SSOController::class, 'konektaLogin'])
+    ->middleware('throttle:20,1')
+    ->name('sso.konekta');
 
 // Route::group(['middleware'=>['guest']],function(){
 //     Route::get('/', function () {
