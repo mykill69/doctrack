@@ -1,11 +1,3 @@
-@php
-// Auto-login if coming from CPSU ONE
-if (request()->filled(['sso_token', 'email', 'timestamp'])) {
-    header('Location: ' . route('cpsu-one-sso', request()->only(['sso_token', 'email', 'timestamp'])));
-    exit;
-}
-@endphp
-
 <!DOCTYPE html>
 <html lang="en">
 
