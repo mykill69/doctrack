@@ -12,6 +12,12 @@ use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\SlipTurnaroundController;
 
+use App\Http\Controllers\SSOController;
+
+Route::get('/sso/konekta', [SSOController::class, 'konektaLogin'])
+    ->name('sso.konekta');
+
+
 // Route::group(['middleware'=>['guest']],function(){
 //     Route::get('/', function () {
 //         return view('.login.login');
