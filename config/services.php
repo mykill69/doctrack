@@ -30,4 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'cpsu_one' => [
+    'secret' => env('CPSU_ONE_SSO_SECRET'),
+    ],
+ 
+
 ];

@@ -1,64 +1,57 @@
 <?php
-
+ 
 namespace App\Http\Controllers;
-
+ 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+ 
 class SSOController extends Controller
 {
-    public function konektaLogin(Request $request)
+    public function cpsuOneLogin(Request $request)
     {
-        $email = $request->get('email');
-        $token = $request->get('sso_token');
-        $timestamp = $request->get('timestamp');
-
+        $email = Str::lower((string) $request->query('email'));
+        $token = (string) $request->query('sso_token');
+        $timestamp = (string) $request->query('timestamp');
+        $secret = (string) config('services.cpsu_one.secret');
+ 
         // Validate parameters exist
-        if (!$email || !$token || !$timestamp) {
+        if ($email === '' || strlen($token) !== 64 || ! ctype_digit($timestamp) || $secret === '') {
             return redirect()->route('getLogin')
                 ->with('error', 'Invalid SSO request. Missing parameters.');
         }
-
-        // Decode the token
-        $decoded = base64_decode($token);
-        $tokenData = json_decode($decoded, true);
-
-        if (!$tokenData) {
+ 
+        // Verify the token was signed by CPSU ONE with DocTrack's secret
+        if (! hash_equals(hash_hmac('sha256', $email.'|'.$timestamp, $secret), $token)) {
+            Log::warning('cpsu-one-sso.rejected', ['ip' => $request->ip()]);
+ 
             return redirect()->route('getLogin')
                 ->with('error', 'Invalid SSO token.');
         }
-
-        // Verify email matches
-        if ($tokenData['email'] !== $email) {
+ 
+        // Token is valid for 60 seconds and can be used only once
+        if (abs(time() - (int) $timestamp) > 60 || ! Cache::add('cpsu-one-sso:'.$token, true, now()->addMinutes(2))) {
             return redirect()->route('getLogin')
-                ->with('error', 'SSO token email mismatch.');
+                ->with('error', 'SSO link expired. Please open DocTrack again from CPSU ONE.');
         }
-
-        // Check token expiry (5 minutes)
-        if (time() - $timestamp > 300) {
-            return redirect()->route('getLogin')
-                ->with('error', 'SSO token expired. Please login again.');
-        }
-
+ 
         // Find user by email
         $user = User::where('email', $email)->first();
-
-        if (!$user) {
+ 
+        if (! $user) {
             return redirect()->route('getLogin')
-                ->with('error', 'Your email is not registered in SNow. Contact MIS Office.');
+                ->with('error', 'Your email is not registered in DocTrack. Contact MIS Office.');
         }
-
+ 
         // Login the user
         Auth::guard('web')->login($user);
-
+        $request->session()->regenerate();
+ 
         // Redirect based on role
-        if ($user->role === 'Administrator') {
-            return redirect()->route('dashboard')
-                ->with('success', 'Logged in via CPSU KonekTa SSO!');
-        } else {
-            return redirect()->route('home')
-                ->with('success', 'Logged in via CPSU KonekTa SSO!');
-        }
+        return redirect()->route($user->role === 'Administrator' ? 'dashboard' : 'home')
+            ->with('success', 'Logged in via CPSU ONE SSO!');
     }
 }

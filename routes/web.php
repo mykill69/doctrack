@@ -14,8 +14,10 @@ use App\Http\Controllers\SlipTurnaroundController;
 
 use App\Http\Controllers\SSOController;
 
-Route::get('/sso/konekta', [SSOController::class, 'konektaLogin'])
-    ->name('sso.konekta');
+// SSO auto-login from CPSU ONE
+Route::get('/sso/cpsu-one-sso', [SSOController::class, 'cpsuOneLogin'])
+    ->middleware('throttle:20,1')
+    ->name('cpsu-one-sso');
 
 
 // Route::group(['middleware'=>['guest']],function(){
