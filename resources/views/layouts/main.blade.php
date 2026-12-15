@@ -670,20 +670,23 @@
                             <input type="hidden" name="_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
 
-                            <div class="form-group text-left">
-                                <label>Control Code</label>
+                            <div class="form-row">
+                            <div class="form-group text-left col-sm-6">
+                                <label for="ctrlNo">Control Code <small class="text-muted font-weight-normal">(optional)</small></label>
                                 <input type="number" name="ctrl_no" id="ctrlNo" class="form-control"
-                                    placeholder="Enter Control Code (optional)">
+                                    placeholder="e.g. 4521">
                             </div>
 
-                            <div class="form-group text-left">
-                                <label>Date Received</label>
+                            <div class="form-group text-left col-sm-6">
+                                <label for="dateReceived">Date Received <span class="text-danger">*</span></label>
                                 <input type="date" name="date_received" id="dateReceived" class="form-control"
                                     value="{{ now()->format('Y-m-d') }}" required>
                             </div>
+                            </div>
 
-                            <div class="form-group text-left">
-                                <label>Source</label>
+                            <div class="form-row">
+                            <div class="form-group text-left col-sm-6">
+                                <label for="sourceId">Source <span class="text-danger">*</span></label>
                                 <select name="source_id" id="sourceId" class="form-control"
                                     data-placeholder="Select source..." required>
                                     <option value=""></option>
@@ -693,10 +696,10 @@
                                 </select>
                             </div>
 
-                            <div class="form-group text-left">
-                                <label>Document Type</label>
-                                <select name="doc_type" class="form-control" required>
-                                    <option value="">Select</option>
+                            <div class="form-group text-left col-sm-6">
+                                <label for="docType">Document Type <span class="text-danger">*</span></label>
+                                <select name="doc_type" id="docType" class="form-control" required>
+                                    <option value="">Select type...</option>
                                     <option value="Issuance">Issuance</option>
                                     <option value="Correspondence">Correspondence</option>
                                     <option value="DPCR/IPCR">DPCR/IPCR</option>
@@ -707,14 +710,16 @@
                                     <option value="Other Document">Other Document</option>
                                 </select>
                             </div>
+                            </div>
 
                             <div class="form-group text-left">
-                                <label>Subject Matter</label>
-                                <textarea name="doc_title" class="form-control" rows="2" required></textarea>
+                                <label for="docTitle">Subject Matter <span class="text-danger">*</span></label>
+                                <textarea name="doc_title" id="docTitle" class="form-control" rows="2"
+                                    placeholder="What is this document about?" required></textarea>
                             </div>
 
                         <div class="form-group text-left">
-            <label>Select Personnels</label>
+            <label>Select Personnels <span class="text-danger">*</span></label>
             <select name="update_by[]" 
                     class="form-control select2" 
                     data-placeholder="Select users..."  
@@ -751,7 +756,7 @@
 
 
                     <div class="form-group text-left">
-                        <label>Attach File(s) (optional)</label>
+                        <label for="docFile">Attach File(s) <small class="text-muted font-weight-normal">(optional)</small></label>
                         <input type="file" name="file[]" class="form-control" id="docFile" multiple>
                         <small class="form-text text-muted">You may attach multiple files in one go (25MB total per transaction).</small>
                         <div id="docFileList" class="mt-1 small text-muted"></div>
@@ -760,6 +765,8 @@
             `,
                 showCancelButton: true,
                 confirmButtonText: 'Submit',
+                width: 640,
+                customClass: { popup: 'dts-form-popup' },
                 didOpen: () => {
                     setTimeout(() => {
                         $('.select2').select2({

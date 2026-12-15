@@ -2,7 +2,7 @@
     <div class="modal-dialog modal-md">
         <div class="modal-content">
             <div class="modal-header bg-success text-center">
-                <h3 class="modal-title w-100">Create Routing Slip</h3>
+                <h3 class="modal-title w-100"><i class="fas fa-file-signature mr-2"></i>Create Routing Slip</h3>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -14,6 +14,7 @@
                     <input type="hidden" name="user_id" value="{{ auth()->user()->id }}">
                     <div class="mb-2 row">
 
+                        <label class="dts-label" for="ctrl_no">Control Number<span class="req">*</span></label>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
@@ -27,6 +28,7 @@
                         {{-- ✅ Shown when this CTRL # was already created (checked while typing) --}}
                         <div id="ctrlNoWarning" class="alert alert-danger py-2 px-3 mb-2 w-100" role="alert"
                             style="display:none; font-size:.85rem;"></div>
+                        <label class="dts-label" for="date_received">Date Received<span class="req">*</span></label>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
@@ -37,6 +39,7 @@
                                 name="date_received" required>
                         </div>
 
+                        <label class="dts-label" for="source">Source<span class="req">*</span></label>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
@@ -46,6 +49,7 @@
                             <input type="text" class="form-control float-right" id="source" name="source"
                                 placeholder="Type the source here" required>
                         </div>
+                        <label class="dts-label" for="subject">Subject Matter<span class="req">*</span></label>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
@@ -62,6 +66,7 @@
 
                         @if ($isSuperUser)
                             <!-- Select Remarks (Visible only to super_user) -->
+                            <label class="dts-label" for="transRemarks">Remarks<span class="req">*</span></label>
                             <div class="input-group mb-2">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="fa fa-list-ul"></i></span>
@@ -80,6 +85,7 @@
                             </div>
 
                             <!-- Destination (Visible only to super_user) -->
+                            <label class="dts-label" for="destination">Destination<span class="req">*</span></label>
                             <div class="input-group mb-2">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="fa fa-map-marker"></i></span>
@@ -90,6 +96,7 @@
                         @endif
 
 
+                        <label class="dts-label" for="chooseDocuments">Documents (PDF)<span class="req">*</span></label>
                         <div class="input-group mb-3">
                             <div class="custom-file">
                                 <input type="file" class="custom-file-input" id="chooseDocuments" name="document[]"
@@ -97,6 +104,7 @@
                                 <label class="custom-file-label" for="chooseDocuments">Choose document(s) (PDF, max 550 MB total)</label>
                             </div>
                         </div>
+                        <label class="dts-label" for="received_name">Received By <small class="text-muted font-weight-normal">(name on the Received stamp)</small><span class="req">*</span></label>
                         <div class="input-group mb-2">
                             <div class="input-group-prepend">
                                 <span class="input-group-text">
