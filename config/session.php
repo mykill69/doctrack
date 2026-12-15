@@ -196,6 +196,8 @@ return [
     |
     */
 
-    'same_site' => 'lax',
+    // 'none' (with SESSION_SECURE_COOKIE=true, HTTPS only) lets DocTrack stay logged in
+    // when it is shown inside the CPSU KonekTa app.
+    'same_site' => env('SESSION_SAME_SITE', 'lax'),
 
 ];
