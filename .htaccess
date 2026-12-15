@@ -1,0 +1,29 @@
+# Security: only public/ may be reached from the web.
+# The project folder sits inside the web root, so without this file
+# .env, .git, storage/logs, vendor, etc. could be downloaded.
+# (public/.htaccess has its own rewrite rules and keeps working.)
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Allowed: the root redirect page and everything in public/
+    RewriteRule ^(index\.php)?$ - [L]
+    RewriteRule ^public(/.*)?$ - [L]
+
+    # Everything else: 403 Forbidden
+    RewriteRule ^ - [F,L]
+</IfModule>
+
+# Fallback in case mod_rewrite is ever disabled: never serve dotfiles
+# (.env, .git, .htaccess) or config/log/backup files.
+<FilesMatch "(^\.|\.(env|log|sql|bak|lock|json|xml|yml|md|sh)$|^artisan$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
