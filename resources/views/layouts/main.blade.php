@@ -39,6 +39,14 @@
     <!-- Logo  -->
     <link rel="shortcut icon" type="" href="{{ asset('template/img/cpsu_logo.png') }}">
 
+    <!-- Font + DTS theme (visual layer over AdminLTE; loaded last so it wins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet"
+        href="{{ asset('css/dts-theme.css') }}?v={{ @filemtime(public_path('css/dts-theme.css')) }}">
+
 </head>
 
 <style>
@@ -61,37 +69,10 @@
         flex-shrink: 0;
     }
 
-    /* Sidebar links text color */
-    .main-sidebar .nav-sidebar .nav-link {
-        color: #1F5036 !important;
-        font-weight: bold;
-    }
-
-    /* Sidebar links hover */
-    .main-sidebar .nav-sidebar .nav-link:hover {
-        color: white !important;
-        background-color: black;
-        /* optional hover background */
-    }
+    /* Sidebar link colours live in public/css/dts-theme.css */
 
     .select2-container {
         z-index: 1000 !important;
-    }
-
-    /* Active menu item */
-    .main-sidebar .nav-sidebar .nav-link.active {
-        color: #1F5036 !important;
-        background-color: darkgray;
-        /* slightly highlight active */
-    }
-
-    /* Icon colors to match text */
-    .main-sidebar .nav-sidebar .nav-link i {
-        color: #1F5036 !important;
-    }
-
-    .main-sidebar .nav-sidebar .nav-link:hover i {
-        color: white !important;
     }
 
     a {

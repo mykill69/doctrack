@@ -1,0 +1,650 @@
+/* =====================================================================
+   DTS theme: visual layer on top of AdminLTE 3 for every page that uses
+   layouts/main. Styling only: no markup, data or behaviour depends on it.
+   PDFs (print logbook, routing slip) do not load this file.
+   ===================================================================== */
+
+:root {
+    --dts-brand: #1F5036;
+    --dts-brand-600: #2a6b48;
+    --dts-brand-50: #eef5f0;
+    --dts-brand-100: #d9eadf;
+    --dts-gold: #e8c547;
+    --dts-ink: #1f2937;
+    --dts-muted: #6b7280;
+    --dts-border: #e3e8e5;
+    --dts-bg: #f3f6f4;
+    --dts-radius: 10px;
+    --dts-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .08);
+}
+
+@media screen {
+
+    /* ---------- Base ---------- */
+    body {
+        font-family: 'Source Sans 3', 'Source Sans Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        color: var(--dts-ink);
+    }
+
+    .content-wrapper {
+        background: var(--dts-bg);
+    }
+
+    .content-wrapper > .content {
+        padding: 1rem .75rem 1.25rem !important;
+    }
+
+    a:focus-visible,
+    .btn:focus-visible,
+    .nav-link:focus-visible,
+    .form-control:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(31, 80, 54, .25) !important;
+    }
+
+    .form-control:focus {
+        border-color: var(--dts-brand-600);
+    }
+
+    /* ---------- Top navbar ---------- */
+    .main-header.navbar {
+        border-bottom: 0;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+        min-height: 56px;
+    }
+
+    .main-header .nav-link[data-widget="pushmenu"] {
+        border-radius: 8px;
+        transition: background-color .15s ease;
+    }
+
+    .main-header .nav-link[data-widget="pushmenu"]:hover {
+        background: rgba(255, 255, 255, .12);
+    }
+
+    .main-header .btn {
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    .main-header .btn-warning {
+        background: var(--dts-gold);
+        border-color: var(--dts-gold);
+        color: #1f2a1f;
+    }
+
+    .main-header .btn-warning:hover {
+        background: #f0d066;
+        border-color: #f0d066;
+    }
+
+    .main-header .btn-default {
+        background: rgba(255, 255, 255, .12);
+        border: 1px solid rgba(255, 255, 255, .35);
+        color: #fff;
+    }
+
+    .main-header .btn-default:hover,
+    .main-header .show > .btn-default {
+        background: rgba(255, 255, 255, .22);
+        color: #fff;
+    }
+
+    .main-header .dropdown-menu,
+    .content-wrapper .dropdown-menu {
+        border: 1px solid var(--dts-border);
+        border-radius: var(--dts-radius);
+        box-shadow: 0 10px 24px rgba(16, 24, 40, .12);
+        padding: .35rem;
+    }
+
+    .main-header .dropdown-item {
+        border-radius: 6px;
+        padding: .45rem .75rem;
+    }
+
+    .main-header .dropdown-item:hover {
+        background: var(--dts-brand-50);
+    }
+
+    .main-header .dropdown-item a {
+        color: var(--dts-ink);
+        display: block;
+    }
+
+    .main-header .dropdown-item .nav-icon {
+        width: 1.1rem;
+        color: var(--dts-brand);
+        margin-right: .35rem;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .main-sidebar {
+        box-shadow: 1px 0 0 var(--dts-border), 2px 0 10px rgba(0, 0, 0, .04) !important;
+    }
+
+    .main-sidebar .brand-link {
+        border-bottom: 1px solid rgba(255, 255, 255, .12) !important;
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+    }
+
+    .main-sidebar .brand-link .brand-text {
+        font-weight: 600;
+        letter-spacing: .1px;
+    }
+
+    .main-sidebar .user-panel {
+        margin: .75rem .5rem .75rem !important;
+        padding: .6rem .5rem !important;
+        border: 1px solid var(--dts-border) !important;
+        border-radius: var(--dts-radius);
+        background: var(--dts-brand-50);
+        align-items: center;
+    }
+
+    .main-sidebar .user-panel .info a {
+        color: var(--dts-ink) !important;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: normal;
+    }
+
+    .main-sidebar .form-inline {
+        padding: 0 .5rem;
+    }
+
+    .main-sidebar .form-control-sidebar {
+        background: #fff !important;
+        border: 1px solid var(--dts-border) !important;
+        border-right: 0 !important;
+        border-radius: 8px 0 0 8px !important;
+        color: var(--dts-ink) !important;
+        height: 36px;
+    }
+
+    .main-sidebar .btn-sidebar {
+        border-radius: 0 8px 8px 0 !important;
+        height: 36px;
+    }
+
+    .main-sidebar .nav-sidebar > .nav-item,
+    .main-sidebar .nav-treeview > .nav-item {
+        margin-bottom: 2px;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link {
+        border-radius: 8px;
+        font-weight: 600 !important;
+        color: #2d3b33 !important;
+        transition: background-color .15s ease, color .15s ease;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link i {
+        color: var(--dts-brand) !important;
+        transition: color .15s ease;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link:hover {
+        background-color: var(--dts-brand-50) !important;
+        color: var(--dts-brand) !important;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link:hover i {
+        color: var(--dts-brand) !important;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link.active,
+    .main-sidebar .nav-sidebar .nav-link.active:hover {
+        background-color: var(--dts-brand) !important;
+        color: #fff !important;
+        box-shadow: 0 2px 6px rgba(31, 80, 54, .25) !important;
+    }
+
+    .main-sidebar .nav-sidebar .nav-link.active i {
+        color: #fff !important;
+    }
+
+    .main-sidebar .nav-treeview {
+        padding-left: .5rem;
+    }
+
+    .main-sidebar .nav-treeview .nav-link {
+        font-weight: 500 !important;
+    }
+
+    /* Count badges: round pills that read as counters */
+    .main-sidebar .nav-sidebar .badge {
+        border-radius: 999px;
+        min-width: 1.6rem;
+        padding: .25em .55em;
+        font-weight: 700;
+        font-size: .72rem;
+        line-height: 1.2;
+    }
+
+    /* ---------- Cards ---------- */
+    .content-wrapper .card {
+        border: 1px solid var(--dts-border);
+        border-radius: var(--dts-radius);
+        box-shadow: var(--dts-shadow);
+    }
+
+    .content-wrapper .card > .card-header {
+        background: #fff;
+        border-bottom: 1px solid var(--dts-border);
+        border-radius: var(--dts-radius) var(--dts-radius) 0 0;
+        padding: .9rem 1.25rem;
+    }
+
+    .content-wrapper .card > .card-header .card-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--dts-brand);
+        letter-spacing: .3px;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .content-wrapper .card > .card-header .card-title::before {
+        content: "";
+        width: 4px;
+        height: 1.1em;
+        border-radius: 2px;
+        background: var(--dts-gold);
+        display: inline-block;
+    }
+
+    .content-wrapper .card > .card-body {
+        padding: .85rem 1rem 1rem;
+    }
+
+    /* ---------- Tables ---------- */
+    .content-wrapper .table {
+        color: var(--dts-ink);
+        margin-bottom: 0;
+    }
+
+    .content-wrapper .table-bordered,
+    .content-wrapper .table-bordered td,
+    .content-wrapper .table-bordered th {
+        border-color: var(--dts-border);
+    }
+
+    .content-wrapper .table thead th {
+        background: var(--dts-brand-50);
+        color: var(--dts-brand);
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .2px;
+        text-transform: uppercase;
+        vertical-align: middle !important;
+        border-bottom: 2px solid var(--dts-brand-100) !important;
+        white-space: normal;
+    }
+
+    .content-wrapper .table td {
+        vertical-align: top;
+        padding: .55rem .5rem;
+        line-height: 1.4;
+    }
+
+    .content-wrapper .table tbody tr:nth-of-type(even) {
+        background-color: #fafcfb;
+    }
+
+    .content-wrapper .table-hover tbody tr:hover {
+        background-color: #f0f6f2;
+    }
+
+    .content-wrapper .table td a:not(.btn) {
+        color: #1d63b8;
+    }
+
+    .content-wrapper .table td a:not(.btn):hover {
+        text-decoration: underline;
+    }
+
+    /* Control numbers stand out as links */
+    .content-wrapper .table td:first-child a {
+        font-weight: 700;
+    }
+
+    /* Names in "Action taken" use text-danger; keep them readable, not alarming */
+    .content-wrapper .table td strong.text-danger {
+        color: #b42318 !important;
+    }
+
+    /* Table scroll area: horizontal scroll inside the card, not the page */
+    .content-wrapper .table-responsive {
+        border-radius: 8px;
+    }
+
+    /* ---------- Badges inside tables ---------- */
+    .content-wrapper .table .badge {
+        border-radius: 6px;
+        font-weight: 600;
+        letter-spacing: .2px;
+        padding: .3em .55em;
+    }
+
+    .content-wrapper .table .badge-success {
+        background: #dcf3e4;
+        color: #166534;
+    }
+
+    .content-wrapper .table .badge-danger {
+        background: #fde4e2;
+        color: #b42318;
+    }
+
+    .content-wrapper .table .badge-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .content-wrapper .table .badge-info,
+    .content-wrapper .table .bg-info {
+        background: #dbeafe !important;
+        color: #1e40af !important;
+    }
+
+    .content-wrapper .table .badge-primary {
+        background: #e0e7ff;
+        color: #3730a3;
+    }
+
+    .content-wrapper .table .badge-secondary {
+        background: #eef0f2;
+        color: #374151;
+        border: 1px solid #e1e4e8;
+        white-space: normal;
+        text-align: left;
+    }
+
+    /* ---------- Buttons ---------- */
+    .content-wrapper .btn {
+        border-radius: 8px;
+        font-weight: 600;
+        transition: background-color .15s ease, box-shadow .15s ease, transform .05s ease;
+    }
+
+    .content-wrapper .btn:active {
+        transform: translateY(1px);
+    }
+
+    .content-wrapper .btn-primary,
+    .content-wrapper .btn-success {
+        background: var(--dts-brand);
+        border-color: var(--dts-brand);
+    }
+
+    .content-wrapper .btn-primary:hover,
+    .content-wrapper .btn-success:hover {
+        background: var(--dts-brand-600);
+        border-color: var(--dts-brand-600);
+    }
+
+    /* ---------- Action buttons inside table rows ----------
+       Pages build these differently (btn-group, separate <form>s,
+       .no-left-radius), which glued Edit/Delete into one block.
+       Here every row button becomes its own rounded button with a gap. */
+    .content-wrapper .table td .btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .35rem;
+        min-width: 34px;
+        height: 34px;
+        padding: 0 .65rem;
+        font-size: .8rem;
+        line-height: 1;
+        vertical-align: middle;
+        border-radius: 8px !important;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .12);
+    }
+
+    .content-wrapper .table td .btn:hover:not(:disabled):not(.disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(16, 24, 40, .16);
+    }
+
+    .content-wrapper .table td .btn:disabled,
+    .content-wrapper .table td .btn.disabled {
+        opacity: .4;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+    /* Edit buttons that wrap an <a>: make the whole button clickable */
+    .content-wrapper .table td .btn > a {
+        color: inherit;
+    }
+
+    .content-wrapper .table td .btn > a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    /* Space buttons apart wherever they sit */
+    .content-wrapper .table td .btn-group,
+    .content-wrapper .table td .buttons {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .content-wrapper .table td .btn-group > .btn,
+    .content-wrapper .table td .btn-group > form > .btn {
+        margin-left: 0 !important;
+    }
+
+    .content-wrapper .table td form {
+        display: inline-flex;
+        margin: 0;
+        vertical-align: middle;
+    }
+
+    .content-wrapper .table td > :is(.btn, form, .btn-group, .buttons, a) + :is(.btn, form, .btn-group, .buttons) {
+        margin-left: 6px;
+    }
+
+    .content-wrapper .table td:has(> .btn, > form > .btn, > .btn-group, > .buttons) {
+        white-space: nowrap;
+    }
+
+    /* Clear, consistent colours per action */
+    .content-wrapper .table td .btn-danger {
+        background: #d92d20;
+        border-color: #d92d20;
+        color: #fff;
+    }
+
+    .content-wrapper .table td .btn-danger:hover:not(:disabled) {
+        background: #b42318;
+        border-color: #b42318;
+    }
+
+    .content-wrapper .table td .btn-info:not(.btn-icon) {
+        background: #0e7490;
+        border-color: #0e7490;
+        color: #fff;
+    }
+
+    .content-wrapper .table td .btn-info:not(.btn-icon):hover:not(:disabled) {
+        background: #155e75;
+        border-color: #155e75;
+    }
+
+    .content-wrapper .table td .btn-warning {
+        background: var(--dts-gold);
+        border-color: var(--dts-gold);
+        color: #1f2a1f;
+    }
+
+    .content-wrapper .table td .btn-secondary {
+        background: #9ca3af;
+        border-color: #9ca3af;
+        color: #fff;
+    }
+
+    /* Recall and other icon buttons in table rows: compact, one line */
+    .content-wrapper .table .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        padding: .3rem .55rem;
+        font-size: .75rem;
+        white-space: nowrap;
+    }
+
+    /* Recall button only (other info buttons carry white icons) */
+    .content-wrapper .table .btn-icon.btn-info {
+        background: #fff;
+        border: 1px solid #0e7490;
+        color: #0e7490;
+    }
+
+    .content-wrapper .table .btn-icon.btn-info:hover {
+        background: #0e7490;
+        color: #fff;
+    }
+
+    /* ---------- DataTables controls ---------- */
+    .dataTables_wrapper .dataTables_length select,
+    .dataTables_wrapper .dataTables_filter input {
+        border: 1px solid var(--dts-border);
+        border-radius: 8px;
+        height: 34px;
+    }
+
+    .dataTables_wrapper .dataTables_length select {
+        min-width: 70px;
+    }
+
+    .dataTables_wrapper .dataTables_filter input {
+        min-width: 240px;
+        padding-left: 2rem;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat .65rem center;
+    }
+
+    .dataTables_wrapper .dataTables_length label,
+    .dataTables_wrapper .dataTables_filter label,
+    .dataTables_wrapper .dataTables_info {
+        color: var(--dts-muted);
+        font-weight: 500;
+    }
+
+    .dataTables_wrapper > .row:first-child {
+        margin-bottom: .5rem;
+    }
+
+    .dataTables_wrapper > .row:last-child {
+        margin-top: .75rem;
+        align-items: center;
+    }
+
+    .dataTables_wrapper .dataTables_processing {
+        border: 1px solid var(--dts-border) !important;
+        border-radius: var(--dts-radius) !important;
+        box-shadow: 0 10px 24px rgba(16, 24, 40, .12);
+        color: var(--dts-brand);
+        background: #fff !important;
+    }
+
+    .page-item .page-link {
+        border-radius: 8px !important;
+        margin: 0 2px;
+        border-color: var(--dts-border);
+        color: var(--dts-brand);
+        min-width: 34px;
+        text-align: center;
+    }
+
+    .page-item.active .page-link {
+        background: var(--dts-brand);
+        border-color: var(--dts-brand);
+        color: #fff;
+    }
+
+    .page-item.disabled .page-link {
+        color: #aab2ad;
+    }
+
+    /* Sortable headers: quieter arrows */
+    table.dataTable thead .sorting:before,
+    table.dataTable thead .sorting:after,
+    table.dataTable thead .sorting_asc:before,
+    table.dataTable thead .sorting_asc:after,
+    table.dataTable thead .sorting_desc:before,
+    table.dataTable thead .sorting_desc:after {
+        opacity: .25;
+    }
+
+    table.dataTable thead .sorting_asc:before,
+    table.dataTable thead .sorting_desc:after {
+        opacity: .9;
+    }
+
+    /* ---------- Forms & modals ---------- */
+    .content-wrapper .form-control,
+    .modal .form-control {
+        border-radius: 8px;
+        border-color: #d6ddd9;
+    }
+
+    .modal-content {
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 20px 40px rgba(16, 24, 40, .2);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid var(--dts-border);
+    }
+
+    .modal-footer {
+        border-top: 1px solid var(--dts-border);
+    }
+
+    .swal2-popup {
+        border-radius: 14px !important;
+    }
+
+    /* ---------- Footer ---------- */
+    .main-footer {
+        background: #fff;
+        border-top: 1px solid var(--dts-border);
+        color: var(--dts-muted);
+        font-size: .8rem;
+        text-align: center;
+        padding: .75rem 1rem;
+    }
+
+    /* ---------- Small screens ---------- */
+    @media (max-width: 767.98px) {
+        .content-wrapper > .content {
+            padding: .75rem .5rem 1rem !important;
+        }
+
+        .content-wrapper .card > .card-body {
+            padding: .75rem;
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            min-width: 0;
+            width: 100%;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            transition: none !important;
+        }
+    }
+}
